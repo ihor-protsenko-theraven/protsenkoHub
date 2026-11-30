@@ -8,9 +8,6 @@
     @if (startupFailed()) {
       <button class="button button--secondary" type="button" (click)="retryStartup()">Повторити</button>
     }
-    @if (cachedHome.hasValue() && cachedHome.value(); as cached) {
-      <app-home-startup-preview [preview]="cached" />
-    }
   </main>
 }
 <router-outlet (activate)="outletActive.set(true)" (deactivate)="outletActive.set(false)" />

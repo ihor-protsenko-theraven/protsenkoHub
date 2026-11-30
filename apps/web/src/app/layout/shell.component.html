@@ -1,3 +1,4 @@
+@if (auth.user()) {
 <a class="skip-link" href="#main-content">Перейти до вмісту</a>
 <div class="app-shell">
   <aside class="sidebar" aria-label="Бічна панель">
@@ -28,6 +29,17 @@
       <span class="workspace-header__date">{{ today }}</span>
       <button type="button" class="mobile-logout" (click)="auth.logout()">Вийти</button>
     </header>
+    @if (auth.readOnly()) {
+      <div class="offline-banner">
+        <p role="status">
+          @if (auth.startupFailed()) { Немає з’єднання. Показуємо збережені дані. }
+          @else { Показуємо збережені дані, поки підключаємося. }
+        </p>
+        @if (auth.startupFailed()) {
+          <button type="button" class="button button--secondary" (click)="auth.revalidateWebSession()">Повторити</button>
+        }
+      </div>
+    }
     <main id="main-content" class="workspace-main" tabindex="-1">
       <router-outlet />
     </main>
@@ -56,3 +68,4 @@
     </button>
   </nav>
 </div>
+}

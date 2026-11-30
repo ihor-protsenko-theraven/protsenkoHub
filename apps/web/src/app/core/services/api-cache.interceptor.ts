@@ -88,7 +88,7 @@ export const apiCacheInterceptor: HttpInterceptorFn = (req, next) => {
   const { ttlMs, isStatic } = ttlForUrl(key);
   const request$ = next(req).pipe(
     tap((event) => {
-      if (event instanceof HttpResponse && event.status === 200) {
+      if (event instanceof HttpResponse && event.status === 200 && inFlight.get(key) === request$) {
         if (cache.size >= API_CACHE.maxEntries) {
           const oldestKey = cache.keys().next().value;
           if (oldestKey !== undefined) cache.delete(oldestKey);
@@ -100,7 +100,9 @@ export const apiCacheInterceptor: HttpInterceptorFn = (req, next) => {
         });
       }
     }),
-    finalize(() => inFlight.delete(key)),
+    finalize(() => {
+      if (inFlight.get(key) === request$) inFlight.delete(key);
+    }),
     shareReplay({ bufferSize: 1, refCount: false }),
   );
 

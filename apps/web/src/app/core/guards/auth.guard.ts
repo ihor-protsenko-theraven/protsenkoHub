@@ -9,7 +9,7 @@ export const authGuard: CanActivateFn = () => {
   if (auth.ready()) {
     return auth.user() ? true : router.createUrlTree(['/login']);
   }
-  return auth.bootstrap().pipe(
+  return auth.restoreForNavigation().pipe(
     map(() => true),
     catchError(() => of(auth.startupFailed() ? false : router.createUrlTree(['/login']))),
   );
@@ -22,7 +22,7 @@ export const guestGuard: CanActivateFn = () => {
   if (auth.ready()) {
     return auth.user() ? app : true;
   }
-  return auth.bootstrap().pipe(
+  return auth.restoreForNavigation().pipe(
     map(() => app),
     catchError(() => of(!auth.startupFailed())),
   );

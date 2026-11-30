@@ -13,7 +13,7 @@ describe('session route guards', () => {
     const auth = {
       user: () => null,
       ready: () => false,
-      bootstrap: vi.fn(() => of({ user: {} })),
+      restoreForNavigation: vi.fn(() => of({ user: {} })),
     };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -21,7 +21,7 @@ describe('session route guards', () => {
 
     const result = TestBed.runInInjectionContext(() => authGuard(route, state));
     expect(await firstValueFrom(result as Observable<boolean>)).toBe(true);
-    expect(auth.bootstrap).toHaveBeenCalledOnce();
+    expect(auth.restoreForNavigation).toHaveBeenCalledOnce();
   });
 
   it('redirects to login when the backend rejects the session', async () => {
@@ -29,7 +29,7 @@ describe('session route guards', () => {
       user: () => null,
       ready: () => false,
       startupFailed: () => false,
-      bootstrap: () => throwError(() => new HttpErrorResponse({ status: 401 })),
+      restoreForNavigation: () => throwError(() => new HttpErrorResponse({ status: 401 })),
     };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -44,7 +44,7 @@ describe('session route guards', () => {
     const auth = {
       ready: () => false,
       startupFailed: () => true,
-      bootstrap: () => throwError(() => new HttpErrorResponse({ status: 503 })),
+      restoreForNavigation: () => throwError(() => new HttpErrorResponse({ status: 503 })),
     };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],

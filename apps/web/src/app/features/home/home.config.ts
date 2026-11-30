@@ -1,4 +1,2 @@
 export const HOME_CLOCK_REFRESH_MS = 60_000;
 export const HOME_SHOPPING_PREVIEW_LIMIT = 6;
-export const HOME_EVENT_PREVIEW_LIMIT = 3;
-export const HOME_TASK_PREVIEW_LIMIT = 3;

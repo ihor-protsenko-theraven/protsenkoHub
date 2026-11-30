@@ -762,3 +762,15 @@ a {
 }
 .shopping-rows { list-style: none; margin: 0; padding: 0; }
 .shopping-empty { padding: .75rem .25rem; color: var(--muted); }
+.offline-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  padding: .5rem clamp(1rem, 5vw, 3.75rem);
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.offline-banner p { margin: 0; }

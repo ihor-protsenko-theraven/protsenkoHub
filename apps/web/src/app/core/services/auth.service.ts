@@ -1,7 +1,8 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { computed, DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { defer, firstValueFrom, from, map, Observable, retry, switchMap, take, tap, throwError, timeout, timer } from 'rxjs';
+import { defer, finalize, firstValueFrom, from, map, Observable, of, retry, shareReplay, Subscription, switchMap, take, tap, throwError, timeout, timer } from 'rxjs';
 import { SwPush } from '@angular/service-worker';
 import { App } from '@capacitor/app';
 import { API_BASE_URL } from '../configs/api.config';
@@ -16,7 +17,7 @@ import { MobileAuthResponse } from '../models/mobile-auth.model';
 import { clearApiCache } from './api-cache.interceptor';
 import { NATIVE_REFRESH_TOKEN_STORE } from './native-refresh-token';
 import { SLEEP_WIDGET_BRIDGE } from '../../features/sleep/sleep-widget-bridge';
-import { setHomeStartupOwner } from './home-startup-cache';
+import { readPwaProfile, samePwaOwner, savePwaProfile } from './pwa-snapshot.store';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -35,9 +36,14 @@ export class AuthService {
   private sessionVersion = 0;
   private nativeLoggingOut = false;
   private postLoginRoute: '/app/sleep' | null = null;
+  private webBootstrap?: Observable<{ user: AuthUser }>;
+  private backgroundCheck?: Subscription;
   readonly user = signal<AuthUser | null>(null);
   readonly ready = signal(false);
   readonly startupFailed = signal(false);
+  private readonly online = signal(typeof navigator === 'undefined' || navigator.onLine);
+  readonly readOnly = computed(() => !isNativeApp() && !!this.user() && (!this.ready() || !this.online()));
+  readonly verifiedUser$ = toObservable(computed(() => this.ready() && this.online() ? this.user() : undefined));
 
   constructor() {
     if (isNativeApp()) {
@@ -55,6 +61,23 @@ export class AuthService {
       };
       window.addEventListener('online', onOnline);
       this.destroyRef.onDestroy(() => window.removeEventListener('online', onOnline));
+    } else {
+      const onConnectivityChange = () => {
+        this.online.set(navigator.onLine);
+        if (navigator.onLine && this.user() && !this.ready()) this.revalidateWebSession();
+      };
+      const onStorageChange = (event: StorageEvent) => {
+        if ((event.key === null || event.key === PWA_STARTUP.ownerStorageKey) && this.user() &&
+            event.oldValue !== event.newValue) this.leaveWebSession();
+      };
+      window.addEventListener('online', onConnectivityChange);
+      window.addEventListener('offline', onConnectivityChange);
+      window.addEventListener('storage', onStorageChange);
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('online', onConnectivityChange);
+        window.removeEventListener('offline', onConnectivityChange);
+        window.removeEventListener('storage', onStorageChange);
+      });
     }
   }
 
@@ -69,6 +92,31 @@ export class AuthService {
     const route = this.postLoginRoute ?? '/app/home';
     this.postLoginRoute = null;
     return route;
+  }
+
+  restoreForNavigation(): Observable<{ user: AuthUser }> {
+    if (isNativeApp()) return this.bootstrap();
+    return defer(() => from(this.user() ? Promise.resolve(this.user()) : readPwaProfile())).pipe(
+      switchMap((cached) => {
+        if (this.ready()) {
+          const user = this.user();
+          return user ? of({ user }) : throwError(() => new HttpErrorResponse({ status: 401 }));
+        }
+        if (!cached) return this.bootstrap();
+        this.user.set(cached);
+        this.revalidateWebSession();
+        return of({ user: cached });
+      }),
+    );
+  }
+
+  revalidateWebSession(): void {
+    if (this.backgroundCheck && !this.backgroundCheck.closed) return;
+    this.backgroundCheck = this.bootstrap().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      error: () => {
+        if (this.ready() && !this.user()) void this.router.navigateByUrl('/login');
+      },
+    });
   }
 
   bootstrap(): Observable<{ user: AuthUser }> {
@@ -92,8 +140,9 @@ export class AuthService {
         }),
       );
     }
+    if (this.webBootstrap) return this.webBootstrap;
     this.startupFailed.set(false);
-    return this.rawHttp
+    this.webBootstrap = this.rawHttp
       .get<{ user: AuthUser }>(`${API_BASE_URL}/auth/me`, {
         withCredentials: true,
         timeout: PWA_STARTUP.sessionRequestTimeoutMs,
@@ -110,7 +159,16 @@ export class AuthService {
         }),
         timeout({ first: PWA_STARTUP.sessionStartupTimeoutMs }),
         tap({
-          next: ({ user }) => this.setUser(user),
+          next: ({ user }) => {
+            if (this.user() && !this.ready() && !samePwaOwner(this.user(), user)) {
+              // Dispose all resource instances initialized for the previous family.
+              this.user.set(null);
+              clearApiCache();
+              void savePwaProfile(user).finally(() => window.location.reload());
+              return;
+            }
+            this.setUser(user);
+          },
           error: (error: unknown) => {
             if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
               this.clearWebSession();
@@ -119,15 +177,27 @@ export class AuthService {
             }
           },
         }),
+        finalize(() => { this.webBootstrap = undefined; }),
+        shareReplay({ bufferSize: 1, refCount: true }),
       );
+    return this.webBootstrap;
   }
 
   clearWebSession(): void {
-    setHomeStartupOwner(null);
+    void savePwaProfile(null);
     clearApiCache();
     this.user.set(null);
     this.ready.set(true);
     this.startupFailed.set(false);
+  }
+
+  private leaveWebSession(): void {
+    this.backgroundCheck?.unsubscribe();
+    clearApiCache();
+    this.user.set(null);
+    this.ready.set(true);
+    this.startupFailed.set(false);
+    void this.router.navigateByUrl('/login');
   }
 
   login(email: string, password: string): Observable<{ user: AuthUser }> {
@@ -160,7 +230,7 @@ export class AuthService {
     if (householdChanged || previous?.userId !== user.userId) clearApiCache();
     this.user.set(user);
     this.ready.set(true);
-    if (!isNativeApp()) setHomeStartupOwner(user);
+    if (!isNativeApp()) void savePwaProfile(user);
     if (isNativeApp()) {
       if (householdChanged) {
         void this.widget.clear().catch(() => undefined).then(() => this.syncNativeWidget());
@@ -203,6 +273,7 @@ export class AuthService {
       void this.logoutNative();
       return;
     }
+    this.backgroundCheck?.unsubscribe();
     this.clearWebSession();
     void this.logoutAndClearPush();
   }

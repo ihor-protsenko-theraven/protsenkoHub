@@ -11,6 +11,7 @@ import { ToastService } from './core/toast/toast.service';
 import { isNativeApp } from './core/configs/native-platform.config';
 import { apiCacheInterceptor } from './core/services/api-cache.interceptor';
 import { nativeApiInterceptor } from './core/services/native-api.interceptor';
+import { pwaSnapshotInterceptor } from './core/services/pwa-snapshot.interceptor';
 
 registerLocaleData(localeUk);
 
@@ -21,7 +22,7 @@ export const appConfig: ApplicationConfig = {
     { provide: ErrorHandler, useClass: AppErrorHandler },
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withFetch(), withInterceptors([apiErrorInterceptor, apiCacheInterceptor, nativeApiInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([apiErrorInterceptor, pwaSnapshotInterceptor, apiCacheInterceptor, nativeApiInterceptor])),
     provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() && !isNativeApp() }),
   ],
 };

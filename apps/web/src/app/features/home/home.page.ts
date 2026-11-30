@@ -10,11 +10,10 @@ import { HOME_CLOCK_REFRESH_MS, HOME_SHOPPING_PREVIEW_LIMIT } from './home.confi
 import { HomeService } from './home.service';
 import { HomeFeedingCard } from './home-feeding-card.component';
 import { HomeSleepCard } from './home-sleep-card.component';
-import { HomeStartupPreview } from './home-startup-preview.component';
 
 @Component({
   selector: 'app-home-page',
-  imports: [DatePipe, RouterLink, HomeFeedingCard, HomeSleepCard, HomeStartupPreview, Loader],
+  imports: [DatePipe, RouterLink, HomeFeedingCard, HomeSleepCard, Loader],
   providers: [HomeService],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
@@ -26,7 +25,6 @@ export class HomePage {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly snapshot = this.home.snapshot;
-  readonly cachedHome = this.home.cachedHome;
   readonly quickItemName = signal('');
   readonly shoppingBusy = signal(false);
   readonly togglingItemId = signal<string | null>(null);

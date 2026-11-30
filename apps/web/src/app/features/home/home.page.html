@@ -1,15 +1,3 @@
-@if (cachedHome.hasValue() && cachedHome.value(); as cached) {
-  <section class="page">
-    <h1>Головна</h1>
-    @if (snapshot.error()) {
-      <p role="status">Не вдалося оновити дані.</p>
-      <button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button>
-    } @else {
-      <p role="status">Оновлюємо дані…</p>
-    }
-    <app-home-startup-preview [preview]="cached" />
-  </section>
-} @else {
 <section class="page home" aria-labelledby="page-title">
   <header class="home-hero">
     <div class="home-hero__content">
@@ -171,4 +159,3 @@
     }
   </section>
 </section>
-}

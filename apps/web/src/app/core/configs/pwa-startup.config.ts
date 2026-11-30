@@ -1,8 +1,13 @@
 export const PWA_STARTUP = {
-  homePaths: ['/', '/app', '/app/home'],
   cacheDatabase: 'protsenko-hub-startup',
-  cacheStore: 'home',
+  cacheVersion: 2,
+  cacheStore: 'snapshots',
   ownerStorageKey: 'protsenko-pwa-home-owner',
+  snapshotPaths: [
+    '/home', '/auth/family', '/events', '/shopping/items', '/shopping/lists',
+    '/children/tasks', '/children/sleep', '/children/measurements',
+    '/feeding/records', '/contacts', '/sleep-reminders/config',
+  ],
   cacheMaxAgeMs: 24 * 60 * 60 * 1000,
   sessionRequestTimeoutMs: 25_000,
   sessionStartupTimeoutMs: 75_000,

@@ -59,6 +59,26 @@ describe('apiCacheInterceptor', () => {
     expect(await second).toEqual(['pediatrician']);
   });
 
+  it('does not cache an in-flight response after the session cache is cleared', async () => {
+    const url = '/api/v1/contacts';
+    const previous = firstValueFrom(http.get<string[]>(url));
+    const previousRequest = controller.expectOne(url);
+    clearApiCache();
+
+    const current = firstValueFrom(http.get<string[]>(url));
+    const currentRequest = controller.expectOne(url);
+    previousRequest.flush(['previous family']);
+    await previous;
+
+    const secondCurrent = firstValueFrom(http.get<string[]>(url));
+    controller.expectNone(url);
+    currentRequest.flush(['current family']);
+
+    expect(await current).toEqual(['current family']);
+    expect(await secondCurrent).toEqual(['current family']);
+    expect(await firstValueFrom(http.get<string[]>(url))).toEqual(['current family']);
+  });
+
   it('never caches excluded auth or widget endpoints', async () => {
     const first = firstValueFrom(http.get('/api/v1/auth/me'));
     controller.expectOne('/api/v1/auth/me').flush({ user: { userId: '1' } });
