@@ -1,4 +1,4 @@
-export type SleepWidgetState = 'idle' | 'sleeping' | 'paused' | 'stale';
+type SleepWidgetState = 'idle' | 'sleeping' | 'paused' | 'stale';
 
 export interface SleepWidgetSnapshot {
   schemaVersion: 1;

@@ -24,12 +24,12 @@ export interface SleepSession {
   pauses: SleepPause[];
 }
 
-export interface SleepSignal {
+interface SleepSignal {
   label: string;
   value: string;
 }
 
-export interface ScheduleItem {
+interface ScheduleItem {
   label: string;
   kind: SleepKind;
   startsAt: string;
@@ -37,7 +37,7 @@ export interface ScheduleItem {
   clock: string;
 }
 
-export interface TodayBlock {
+interface TodayBlock {
   id: string;
   kind: SleepKind;
   left: number;
@@ -53,7 +53,7 @@ export interface WeekDay {
   targetMin: number;
 }
 
-export interface SleepStats {
+interface SleepStats {
   todaySleepMin: number;
   todayNapCount: number;
   todayNapMin: number;
@@ -69,7 +69,7 @@ export interface SleepStats {
   longestStretchMin: number;
 }
 
-export interface SleepProfile {
+interface SleepProfile {
   babyName: string;
   birthDate: string | null;
   ageWeeks: number | null;

@@ -22,12 +22,3 @@ export interface HouseholdPushNotification {
   readonly tag: string;
   readonly url: string;
 }
-
-export interface HouseholdPushRecipient {
-  readonly id: string;
-  readonly userId: string;
-  readonly householdId: string;
-  readonly endpoint: string;
-  readonly p256dh: string;
-  readonly auth: string;
-}

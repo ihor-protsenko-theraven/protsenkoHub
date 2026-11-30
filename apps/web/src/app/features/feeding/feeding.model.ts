@@ -28,7 +28,7 @@ export interface FeedingProgressSummary {
   pending: number;
 }
 
-export interface FeedingChild {
+interface FeedingChild {
   id: string;
   name: string;
   birthDate: string | null;

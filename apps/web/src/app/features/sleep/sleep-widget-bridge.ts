@@ -15,7 +15,7 @@ interface SleepWidgetPlugin {
   clear(): Promise<void>;
 }
 
-export interface WidgetActionCredential {
+interface WidgetActionCredential {
   token: string;
   expiresAt: string;
 }
@@ -25,7 +25,7 @@ interface WidgetActionOptions {
   apiOrigin: string;
 }
 
-export interface SleepWidgetBridge {
+interface SleepWidgetBridge {
   clear(): Promise<void>;
   refresh(http: HttpClient, isCurrent?: () => boolean): Promise<void>;
   publish(snapshot: SleepWidgetSnapshot, isCurrent: () => boolean): Promise<void>;
@@ -67,7 +67,7 @@ function enqueueWrite(action: () => Promise<void>): Promise<void> {
   return write;
 }
 
-export async function publishSleepWidgetSnapshot(
+async function publishSleepWidgetSnapshot(
   snapshot: SleepWidgetSnapshot,
   isCurrent: () => boolean = () => true,
   actionOptions: () => WidgetActionOptions = () => ({ actionCredential: null, apiOrigin: '' }),

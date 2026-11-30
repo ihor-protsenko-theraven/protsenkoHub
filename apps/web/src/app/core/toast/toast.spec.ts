@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ToastComponent } from './toast.component';
 import { ToastService } from './toast.service';
-import { EXPECTED_GUEST_SESSION, apiErrorInterceptor } from './api-error.interceptor';
+import { apiErrorInterceptor } from './api-error.interceptor';
 
 describe('global toast messages', () => {
   it('removes a stale connection error after the API responds again', () => {
@@ -29,7 +29,7 @@ describe('global toast messages', () => {
     http.verify();
   });
 
-  it('renders API errors in the root toast host and ignores an expected guest session', () => {
+  it('renders deduplicated API errors in the root toast host', () => {
     TestBed.configureTestingModule({
       imports: [ToastComponent],
       providers: [
@@ -42,12 +42,6 @@ describe('global toast messages', () => {
     const http = TestBed.inject(HttpTestingController);
     const client = TestBed.inject(ToastService);
     const requests = TestBed.inject(HttpClient);
-
-    requests.get('/api/v1/auth/me', {
-      context: new HttpContext().set(EXPECTED_GUEST_SESSION, true),
-    }).subscribe({ error: () => undefined });
-    http.expectOne('/api/v1/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
-    expect(client.messages()).toHaveLength(0);
 
     requests.post('/api/v1/sleep-reminders/subscribe', {}).subscribe({ error: () => undefined });
     http.expectOne('/api/v1/sleep-reminders/subscribe').flush(

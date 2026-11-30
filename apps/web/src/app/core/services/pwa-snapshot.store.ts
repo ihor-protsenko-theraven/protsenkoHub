@@ -12,7 +12,7 @@ export function samePwaOwner(a: AuthUser | null, b: AuthUser): boolean {
   return !!a && a.userId === b.userId && a.householdId === b.householdId;
 }
 
-export function storedPwaOwner(): string | null {
+function storedPwaOwner(): string | null {
   try {
     return localStorage.getItem(PWA_STARTUP.ownerStorageKey);
   } catch {

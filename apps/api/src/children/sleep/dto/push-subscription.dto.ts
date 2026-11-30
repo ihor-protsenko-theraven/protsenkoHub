@@ -7,7 +7,7 @@ import {
 } from 'class-validator';
 import { SLEEP_REMINDER } from '../sleep-reminder.config';
 
-export class PushKeysDto {
+class PushKeysDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(SLEEP_REMINDER.maxKeyLength)

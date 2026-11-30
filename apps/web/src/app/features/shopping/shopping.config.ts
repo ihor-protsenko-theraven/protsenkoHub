@@ -1,4 +1,4 @@
-export const SHOPPING_CONFIG = {
+const SHOPPING_CONFIG = {
   historyDays: 21,
   dayMs: 86_400_000,
 } as const;

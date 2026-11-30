@@ -1,4 +1,4 @@
-export interface MeasurementChild {
+interface MeasurementChild {
   readonly id: string;
   readonly name: string;
   readonly birthDate: string | null;

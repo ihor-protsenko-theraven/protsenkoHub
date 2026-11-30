@@ -1,6 +1,6 @@
 const dayFormatters = new Map<string, Intl.DateTimeFormat>();
 
-export function calendarDay(value: string | Date, timeZone: string): string {
+function calendarDay(value: string | Date, timeZone: string): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   let formatter = dayFormatters.get(timeZone);

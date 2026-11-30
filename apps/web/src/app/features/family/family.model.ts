@@ -1,18 +1,18 @@
-export interface FamilyMember {
+interface FamilyMember {
   id: string;
   displayName: string;
   email: string;
   role: 'ADMIN' | 'MEMBER';
 }
 
-export interface FamilyInvitation {
+interface FamilyInvitation {
   id: string;
   email: string;
   expiresAt: string;
   createdBy: { displayName: string } | null;
 }
 
-export interface FamilyChildProfile {
+interface FamilyChildProfile {
   name: string;
   birthDate: string | null;
   ageLabel: string | null;
