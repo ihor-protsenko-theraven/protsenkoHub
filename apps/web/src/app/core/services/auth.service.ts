@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
-import { HttpBackend, HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { HttpBackend, HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { defer, firstValueFrom, from, map, Observable, switchMap, take, tap, timeout } from 'rxjs';
+import { defer, firstValueFrom, from, map, Observable, retry, switchMap, take, tap, throwError, timeout, timer } from 'rxjs';
 import { SwPush } from '@angular/service-worker';
 import { App } from '@capacitor/app';
 import { API_BASE_URL } from '../configs/api.config';
@@ -10,55 +10,13 @@ import { isNativeApp } from '../configs/native-platform.config';
 import { nativeDeepLinkRoute } from '../configs/native-deep-link';
 import { MOBILE_API_ORIGIN_TOKEN, mobileApiUrl } from '../configs/mobile-api.config';
 import { readPushSubscription } from '../push-subscription';
-import { EXPECTED_GUEST_SESSION } from '../toast/api-error.interceptor';
+import { PWA_STARTUP } from '../configs/pwa-startup.config';
 import { AuthUser, RegisterModel } from '../models/auth.model';
 import { MobileAuthResponse } from '../models/mobile-auth.model';
 import { clearApiCache } from './api-cache.interceptor';
 import { NATIVE_REFRESH_TOKEN_STORE } from './native-refresh-token';
 import { SLEEP_WIDGET_BRIDGE } from '../../features/sleep/sleep-widget-bridge';
-
-const WEB_USER_STORAGE_KEY = 'protsenko_web_user_v1';
-
-function readCachedWebUser(): AuthUser | null {
-  try {
-    const raw = sessionStorage.getItem(WEB_USER_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null) return null;
-    const u = parsed as Record<string, unknown>;
-    if (
-      typeof u['userId'] !== 'string' ||
-      typeof u['email'] !== 'string' ||
-      typeof u['displayName'] !== 'string' ||
-      typeof u['householdId'] !== 'string' ||
-      typeof u['membershipId'] !== 'string' ||
-      typeof u['color'] !== 'string' ||
-      (u['role'] !== 'ADMIN' && u['role'] !== 'MEMBER')
-    ) {
-      return null;
-    }
-    return {
-      userId: u['userId'],
-      email: u['email'],
-      displayName: u['displayName'],
-      householdId: u['householdId'],
-      membershipId: u['membershipId'],
-      role: u['role'],
-      color: u['color'],
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedWebUser(user: AuthUser | null): void {
-  try {
-    if (user) sessionStorage.setItem(WEB_USER_STORAGE_KEY, JSON.stringify(user));
-    else sessionStorage.removeItem(WEB_USER_STORAGE_KEY);
-  } catch {
-    // sessionStorage is optional.
-  }
-}
+import { setHomeStartupOwner } from './home-startup-cache';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -77,10 +35,9 @@ export class AuthService {
   private sessionVersion = 0;
   private nativeLoggingOut = false;
   private postLoginRoute: '/app/sleep' | null = null;
-  private revalidating = false;
-
-  readonly user = signal<AuthUser | null>(isNativeApp() ? null : readCachedWebUser());
+  readonly user = signal<AuthUser | null>(null);
   readonly ready = signal(false);
+  readonly startupFailed = signal(false);
 
   constructor() {
     if (isNativeApp()) {
@@ -135,40 +92,42 @@ export class AuthService {
         }),
       );
     }
-    return this.http
+    this.startupFailed.set(false);
+    return this.rawHttp
       .get<{ user: AuthUser }>(`${API_BASE_URL}/auth/me`, {
         withCredentials: true,
-        context: new HttpContext().set(EXPECTED_GUEST_SESSION, true),
+        timeout: PWA_STARTUP.sessionRequestTimeoutMs,
       })
       .pipe(
-        tap({
-          next: (res) => {
-            this.user.set(res.user);
-            this.ready.set(true);
-            writeCachedWebUser(res.user);
+        retry({
+          count: PWA_STARTUP.sessionRetryDelaysMs.length,
+          delay: (error: unknown, attempt) => {
+            const temporary = error instanceof HttpErrorResponse &&
+              (error.status === 0 || error.status >= 500);
+            if (!temporary || !navigator.onLine) return throwError(() => error);
+            return timer(PWA_STARTUP.sessionRetryDelaysMs[attempt - 1]);
           },
-          error: () => {
-            this.user.set(null);
-            this.ready.set(true);
-            writeCachedWebUser(null);
-            clearApiCache();
+        }),
+        timeout({ first: PWA_STARTUP.sessionStartupTimeoutMs }),
+        tap({
+          next: ({ user }) => this.setUser(user),
+          error: (error: unknown) => {
+            if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
+              this.clearWebSession();
+            } else {
+              this.startupFailed.set(true);
+            }
           },
         }),
       );
   }
 
-  revalidateInBackground(): void {
-    if (this.ready() || this.revalidating || isNativeApp()) return;
-    this.revalidating = true;
-    this.bootstrap().subscribe({
-      next: () => {
-        this.revalidating = false;
-      },
-      error: () => {
-        this.revalidating = false;
-        if (!this.user()) void this.router.navigateByUrl('/login');
-      },
-    });
+  clearWebSession(): void {
+    setHomeStartupOwner(null);
+    clearApiCache();
+    this.user.set(null);
+    this.ready.set(true);
+    this.startupFailed.set(false);
   }
 
   login(email: string, password: string): Observable<{ user: AuthUser }> {
@@ -181,11 +140,7 @@ export class AuthService {
         { email, password },
         { withCredentials: true },
       )
-      .pipe(tap((res) => {
-        this.user.set(res.user);
-        this.ready.set(true);
-        writeCachedWebUser(res.user);
-      }));
+      .pipe(tap(({ user }) => this.setUser(user)));
   }
 
   register(payload: RegisterModel): Observable<{ user: AuthUser }> {
@@ -196,19 +151,16 @@ export class AuthService {
       .post<{ user: AuthUser }>(`${API_BASE_URL}/auth/register`, payload, {
         withCredentials: true,
       })
-      .pipe(tap((res) => {
-        this.user.set(res.user);
-        this.ready.set(true);
-        writeCachedWebUser(res.user);
-      }));
+      .pipe(tap(({ user }) => this.setUser(user)));
   }
 
   setUser(user: AuthUser): void {
-    const householdChanged = this.user()?.householdId !== user.householdId;
-    if (householdChanged) clearApiCache();
+    const previous = this.user();
+    const householdChanged = previous?.householdId !== user.householdId;
+    if (householdChanged || previous?.userId !== user.userId) clearApiCache();
     this.user.set(user);
     this.ready.set(true);
-    if (!isNativeApp()) writeCachedWebUser(user);
+    if (!isNativeApp()) setHomeStartupOwner(user);
     if (isNativeApp()) {
       if (householdChanged) {
         void this.widget.clear().catch(() => undefined).then(() => this.syncNativeWidget());
@@ -247,11 +199,11 @@ export class AuthService {
 
   logout(): void {
     clearApiCache();
-    writeCachedWebUser(null);
     if (isNativeApp()) {
       void this.logoutNative();
       return;
     }
+    this.clearWebSession();
     void this.logoutAndClearPush();
   }
 

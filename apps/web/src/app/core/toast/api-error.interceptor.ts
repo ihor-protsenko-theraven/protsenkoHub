@@ -28,7 +28,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
           !request.url.endsWith('/auth/register')
         ) {
           const auth = injector.get(AuthService, null);
-          auth?.user.set(null);
+          auth?.clearWebSession();
           const router = injector.get(Router, null);
           void router?.navigateByUrl('/login');
         }

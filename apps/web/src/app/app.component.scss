@@ -2,3 +2,17 @@
   display: block;
   min-height: 100dvh;
 }
+
+.startup {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.startup > :is(h1, p) {
+  margin: 0;
+}
+
+.startup app-home-startup-preview {
+  width: 100%;
+}

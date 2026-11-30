@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
@@ -23,11 +24,12 @@ describe('session route guards', () => {
     expect(auth.bootstrap).toHaveBeenCalledOnce();
   });
 
-  it('redirects to login when session restoration fails', async () => {
+  it('redirects to login when the backend rejects the session', async () => {
     const auth = {
       user: () => null,
       ready: () => false,
-      bootstrap: () => throwError(() => new Error('Unauthorized')),
+      startupFailed: () => false,
+      bootstrap: () => throwError(() => new HttpErrorResponse({ status: 401 })),
     };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -38,8 +40,22 @@ describe('session route guards', () => {
     expect(TestBed.inject(Router).serializeUrl(decision)).toBe('/login');
   });
 
+  it('keeps the startup preview available when the server is unavailable', async () => {
+    const auth = {
+      ready: () => false,
+      startupFailed: () => true,
+      bootstrap: () => throwError(() => new HttpErrorResponse({ status: 503 })),
+    };
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+    });
+
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+    expect(await firstValueFrom(result as Observable<boolean>)).toBe(false);
+  });
+
   it('redirects a signed-in visitor away from login', () => {
-    const auth = { user: () => ({ userId: 'user' }) };
+    const auth = { ready: () => true, user: () => ({ userId: 'user' }) };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     });

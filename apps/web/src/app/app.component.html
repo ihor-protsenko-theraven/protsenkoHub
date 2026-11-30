@@ -1,2 +1,17 @@
-<router-outlet />
+@if (!outletActive()) {
+  <main class="page startup" aria-labelledby="startup-title">
+    <h1 id="startup-title">protsenkoHub</h1>
+    <p role="status">
+      @if (startupFailed()) { Не вдалося підключитися до сервера. }
+      @else { Підключаємося до сервера… }
+    </p>
+    @if (startupFailed()) {
+      <button class="button button--secondary" type="button" (click)="retryStartup()">Повторити</button>
+    }
+    @if (cachedHome.hasValue() && cachedHome.value(); as cached) {
+      <app-home-startup-preview [preview]="cached" />
+    }
+  </main>
+}
+<router-outlet (activate)="outletActive.set(true)" (deactivate)="outletActive.set(false)" />
 <app-toast />
