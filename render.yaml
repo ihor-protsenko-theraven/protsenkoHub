@@ -30,3 +30,6 @@ services:
         sync: false
       - key: CRON_SECRET
         sync: false
+      # HTTPS-origin Cloudflare Worker: API одразу скидає розклад нагадувань після зміни сну.
+      - key: SLEEP_REMINDER_SCHEDULER_URL
+        sync: false

@@ -1,4 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
+import { SwPush } from '@angular/service-worker';
 import { computed, DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { filter, finalize, take, tap } from 'rxjs';
@@ -15,9 +16,12 @@ export class SleepService {
   private readonly http = inject(HttpClient);
   private readonly widget = inject(SLEEP_WIDGET_BRIDGE);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly swPush = inject(SwPush, { optional: true });
   private readonly native = isNativeApp();
   private checkingVersion = false;
   readonly widgetSyncError = signal('');
+  /** Остання перевірка версії не дійшла до сервера: на екрані можуть бути старі дані. */
+  readonly statusCheckFailed = signal(false);
   readonly overview = httpResource<SleepOverview>(() => ({
     url: `${API_BASE_URL}/children/sleep`,
     withCredentials: true,
@@ -27,6 +31,12 @@ export class SleepService {
   private readonly overviewStatus$ = toObservable(this.overview.status);
 
   constructor() {
+    if (this.swPush?.isEnabled) {
+      this.swPush.messages.pipe(
+        filter((message) => isSleepPush(message)),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => this.refresh());
+    }
     if (!this.native) return;
     const resolved = computed(() => this.overview.hasValue() ? this.overview.value() : undefined);
     toObservable(resolved).pipe(
@@ -51,7 +61,7 @@ export class SleepService {
   refreshIfChanged(): void {
     if (this.checkingVersion || this.overview.isLoading()) return;
     const overview = this.overview.hasValue() ? this.overview.value() : undefined;
-    if (overview?.version === undefined) {
+    if (overview?.version === undefined || this.overview.status() === 'error') {
       this.overview.reload();
       return;
     }
@@ -64,13 +74,14 @@ export class SleepService {
       finalize(() => { this.checkingVersion = false; }),
     ).subscribe({
       next: ({ version }) => {
+        this.statusCheckFailed.set(false);
         if (this.overview.hasValue() && this.overview.value() === overview &&
             (version !== overview.version ||
              Date.now() - Date.parse(overview.serverNow) >= SLEEP_UI.guidanceRefreshMs)) {
           this.overview.reload();
         }
       },
-      error: () => undefined,
+      error: () => this.statusCheckFailed.set(true),
     });
   }
 
@@ -150,4 +161,9 @@ export class SleepService {
       .patch<{ napTarget: number | null }>('/children/sleep/profile', payload)
       .pipe(tap(() => this.refresh()));
   }
+}
+
+function isSleepPush(message: object): boolean {
+  const tag = (message as { notification?: { tag?: unknown } }).notification?.tag;
+  return typeof tag === 'string' && tag.startsWith(SLEEP_UI.pushTagPrefix);
 }

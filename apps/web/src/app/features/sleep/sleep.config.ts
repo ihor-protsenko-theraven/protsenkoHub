@@ -1,8 +1,12 @@
 export const SLEEP_UI = {
   tickMs: 1000,
-  pollMs: 300_000,
+  // Дешева перевірка версії (/children/sleep/status), поки сторінка видима.
+  pollMs: 30_000,
   guidanceRefreshMs: 15 * 60_000,
-  visibilityMinGapMs: 30_000,
+  // Захист від подвійного оновлення, коли focus і visibilitychange приходять разом.
+  visibilityMinGapMs: 3_000,
+  // Push про сон від другого з батьків одразу оновлює відкриту сторінку.
+  pushTagPrefix: 'sleep-',
   minuteMs: 60_000,
   maxContinuedSleepMs: 16 * 60 * 60_000,
   historyDays: 21,

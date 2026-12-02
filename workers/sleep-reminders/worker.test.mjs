@@ -133,3 +133,44 @@ test('alarm dispatches at the next deadline and stops once there is no reminder'
   assert.equal(alarmAt, null);
   assert.equal(fetch.mock.callCount(), 3);
 });
+
+test('a linked API is rechecked every six hours instead of hourly', async (t) => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    status: 200,
+    async json() { return { sent: 0, nextReminderAt: null, schedulerLinked: true }; },
+  }));
+  const env = {
+    APP_ORIGIN: 'https://family.example',
+    CRON_SECRET: 'test-secret',
+    REMINDER_SCHEDULE: createMemoryKv(),
+  };
+  for (let minute = 0; minute < 1_440; minute++) {
+    now = minute * 60_000;
+    await worker.scheduled({}, env);
+  }
+  assert.equal(fetch.mock.callCount(), 4);
+  assert.equal(env.REMINDER_SCHEDULE.snapshot().linked, true);
+});
+
+test('an unlinked API keeps the hourly safety recheck', async (t) => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    status: 200,
+    async json() { return { sent: 0, nextReminderAt: null }; },
+  }));
+  const env = {
+    APP_ORIGIN: 'https://family.example',
+    CRON_SECRET: 'test-secret',
+    REMINDER_SCHEDULE: createMemoryKv(),
+  };
+  for (let minute = 0; minute < 1_440; minute++) {
+    now = minute * 60_000;
+    await worker.scheduled({}, env);
+  }
+  assert.equal(fetch.mock.callCount(), 24);
+});

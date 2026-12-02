@@ -40,7 +40,7 @@ describe('SleepPage', () => {
     TestBed.overrideComponent(SleepPage, { set: { providers: [
       SleepTickerService,
       { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(),
-        overview: { hasValue: () => true, value: () => overview, reload: vi.fn() }, continueSaved } },
+        overview: { status: () => 'resolved', hasValue: () => true, value: () => overview, reload: vi.fn() }, statusCheckFailed: signal(false), continueSaved } },
       { provide: SleepReminderService, useValue: { supported: () => false, enabled: () => false,
         busy: () => false, available: () => false,
         config: { error: () => undefined, isLoading: () => false } } },
@@ -69,7 +69,7 @@ describe('SleepPage', () => {
       set: {
         providers: [
           SleepTickerService,
-          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), overview: {
+          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), statusCheckFailed: signal(false), overview: {
             status, error, hasValue: () => false, value: () => undefined, reload,
           } } },
           { provide: SleepReminderService, useValue: {} },
@@ -120,8 +120,8 @@ describe('SleepPage', () => {
       set: {
         providers: [
           SleepTickerService,
-          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), overview: {
-            hasValue: () => true, value: () => overview, reload,
+          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), statusCheckFailed: signal(false), overview: {
+            status: () => 'resolved', hasValue: () => true, value: () => overview, reload,
           }, createSavedPause } },
           { provide: SleepReminderService, useValue: {
             supported: () => false, enabled: () => false, busy: () => false,

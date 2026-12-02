@@ -18,6 +18,7 @@ import {
   PushSubscriptionDto,
 } from './dto/push-subscription.dto';
 import { SleepReminderService } from './sleep-reminder.service';
+import { isSleepReminderSchedulerLinked } from './sleep-reminder-time';
 
 @Controller('sleep-reminders')
 export class SleepReminderController {
@@ -44,7 +45,7 @@ export class SleepReminderController {
 
   @Get('dispatch')
   @Header('Cache-Control', 'no-store')
-  dispatch(@Headers('authorization') authorization?: string) {
+  async dispatch(@Headers('authorization') authorization?: string) {
     const secret = process.env.CRON_SECRET;
     const actual = authorization ?? '';
     const expected = secret ? `Bearer ${secret}` : '';
@@ -55,6 +56,8 @@ export class SleepReminderController {
     ) {
       throw new UnauthorizedException();
     }
-    return this.reminders.dispatch();
+    const result = await this.reminders.dispatch();
+    // Worker рідше перевіряє розклад, коли API сам повідомляє про зміни сну.
+    return { ...result, schedulerLinked: isSleepReminderSchedulerLinked() };
   }
 }

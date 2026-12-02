@@ -95,6 +95,11 @@ export class SleepPage {
   readonly deletingId = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
+  /** Сервер не відповів на останню перевірку: показуємо час, на який дані ще точні. */
+  readonly dataStale = computed(() =>
+    this.snapshot() !== null &&
+    (this.data.overview.status() === 'error' || this.data.statusCheckFailed()),
+  );
   readonly notice = signal('');
   readonly model = signal<SleepForm>(emptyForm());
   readonly sleepForm = form(this.model, (path) => required(path.startedAt));
@@ -176,10 +181,17 @@ export class SleepPage {
         reloadOverview();
       }
     };
-    document.addEventListener('visibilitychange', onVisible);
+    // Повернення в застосунок, відновлення з bfcache і поява мережі одразу звіряють сон із сервером.
+    const freshnessEvents: readonly [EventTarget, string][] = [
+      [document, 'visibilitychange'],
+      [window, 'focus'],
+      [window, 'pageshow'],
+      [window, 'online'],
+    ];
+    for (const [target, type] of freshnessEvents) target.addEventListener(type, onVisible);
     this.destroyRef.onDestroy(() => {
       window.clearInterval(poll);
-      document.removeEventListener('visibilitychange', onVisible);
+      for (const [target, type] of freshnessEvents) target.removeEventListener(type, onVisible);
     });
   }
 

@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { SwPush } from '@angular/service-worker';
+import { Subject } from 'rxjs';
 import { SLEEP_WIDGET_BRIDGE } from './sleep-widget-bridge';
 import { SleepService } from './sleep.service';
 
@@ -45,5 +47,53 @@ describe('SleepService daily total', () => {
     TestBed.tick();
     await vi.waitFor(() => expect(service.overview.value()?.stats.todaySleepMin).toBe(180));
     http.verify();
+  });
+});
+
+describe('SleepService freshness', () => {
+  const url = '/api/v1/children/sleep';
+
+  function setup(push?: { isEnabled: boolean; messages: Subject<object> }) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        SleepService,
+        { provide: SLEEP_WIDGET_BRIDGE, useValue: { refresh: vi.fn().mockResolvedValue(undefined) } },
+        ...(push ? [{ provide: SwPush, useValue: push }] : []),
+      ],
+    });
+    return { service: TestBed.inject(SleepService), http: TestBed.inject(HttpTestingController) };
+  }
+
+  it('reloads the overview when the other parent changes sleep', async () => {
+    const messages = new Subject<object>();
+    const { service, http } = setup({ isEnabled: true, messages });
+    TestBed.tick();
+    http.expectOne({ method: 'GET', url }).flush({ version: 1 });
+    await vi.waitFor(() => expect(service.overview.status()).toBe('resolved'));
+
+    messages.next({ notification: { tag: 'task-done-1' } });
+    TestBed.tick();
+    http.expectNone({ method: 'GET', url });
+
+    messages.next({ notification: { tag: 'sleep-start-abc' } });
+    TestBed.tick();
+    await vi.waitFor(() => expect(http.match({ method: 'GET', url })).toHaveLength(1));
+  });
+
+  it('flags a failed version check so the page can warn about old data', async () => {
+    const { service, http } = setup();
+    TestBed.tick();
+    http.expectOne({ method: 'GET', url }).flush({ version: 1, serverNow: new Date().toISOString() });
+    await vi.waitFor(() => expect(service.overview.status()).toBe('resolved'));
+
+    service.refreshIfChanged();
+    http.expectOne(`${url}/status`).error(new ProgressEvent('offline'));
+    expect(service.statusCheckFailed()).toBe(true);
+
+    service.refreshIfChanged();
+    http.expectOne(`${url}/status`).flush({ version: 1 });
+    expect(service.statusCheckFailed()).toBe(false);
   });
 });

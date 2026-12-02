@@ -11,6 +11,12 @@
   @if (data.widgetSyncError()) { <p class="message message--error" role="status">{{ data.widgetSyncError() }}</p> }
 
   @if (snapshot(); as sleep) {
+    @if (dataStale()) {
+      <div class="message message--error sleep-stale" role="status">
+        <span>Немає зв’язку з сервером. Дані на {{ sleep.serverNow | sleepTime:sleep.timeZone }} можуть бути неактуальні.</span>
+        <button type="button" class="button button--secondary" (click)="data.refreshIfChanged()" [disabled]="data.overview.isLoading()">Оновити</button>
+      </div>
+    }
     <app-sleep-status [headline]="sleep.headline" [active]="sleep.active" [offset]="clockOffset()" [babyName]="sleep.profile.babyName" />
 
     @if (!sleep.profile.birthDate) {

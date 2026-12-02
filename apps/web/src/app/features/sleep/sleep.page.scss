@@ -37,3 +37,4 @@
 .child-context p { margin: 0; }
 @media (max-width: 40rem) { .reminder-card, .child-context { align-items: stretch; flex-direction: column; } .reminder-card .button { width: 100%; } }
 @media (max-width: 43.75rem) { .stats { grid-template-columns: 1fr 1fr; } .sleep-hero, .block { padding: 1rem; } .week { gap: .25rem; } }
+.sleep-stale { justify-content: space-between; flex-wrap: wrap; }
