@@ -26,8 +26,13 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
+  /** Вхідний екран ховає вкладку реєстрації, коли нові родини не приймаються. */
+  registrationOpen(): boolean {
+    return process.env.ALLOW_REGISTRATION !== 'false';
+  }
+
   async register(dto: RegisterDto): Promise<{ token: string; user: AuthUser }> {
-    if (process.env.ALLOW_REGISTRATION === 'false') {
+    if (!this.registrationOpen()) {
       throw new ForbiddenException('Реєстрація вимкнена.');
     }
     const existing = await this.prisma.user.findUnique({

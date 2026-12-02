@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
   Post,
@@ -29,6 +30,12 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly invitations: InvitationService,
   ) {}
+
+  @Get('config')
+  @Header('Cache-Control', 'no-cache')
+  config() {
+    return { registrationOpen: this.authService.registrationOpen() };
+  }
 
   @Get('family')
   @UseGuards(JwtAuthGuard)

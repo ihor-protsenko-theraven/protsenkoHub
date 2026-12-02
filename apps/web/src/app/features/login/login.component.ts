@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormField, email, form, minLength, required } from '@angular/forms/signals';
 import { Tab, TabContent, TabList, TabPanel, Tabs } from '@angular/aria/tabs';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { LoginModel, RegisterModel } from '../../core/models/auth.model';
+import { AuthConfig, LoginModel, RegisterModel } from '../../core/models/auth.model';
+import { API_BASE_URL } from '../../core/configs/api.config';
 
 @Component({
   selector: 'app-login',
@@ -25,6 +27,9 @@ export class LoginComponent {
     required(path.displayName); minLength(path.displayName, 2); required(path.householdName);
   });
   readonly mode = signal('login');
+  private readonly config = httpResource<AuthConfig>(() => `${API_BASE_URL}/auth/config`);
+  /** Вкладку видно лише тоді, коли сервер справді приймає нові родини. */
+  readonly registrationOpen = computed(() => this.config.hasValue() && this.config.value().registrationOpen);
   readonly busy = signal(false);
   readonly error = signal('');
 

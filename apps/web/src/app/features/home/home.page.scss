@@ -16,7 +16,7 @@
 
 .home-hero h1 {
   font: 700 clamp(1.9rem, 4vw, 3.4rem)/1.04 var(--font-display);
-  letter-spacing: -.05em;
+  letter-spacing: -0.025em;
   margin: 0 0 .625rem;
   color: var(--surface);
 }
@@ -57,7 +57,7 @@
 
 .home-hero__today strong {
   font: 700 clamp(2.7rem, 6vw, 4rem)/.95 var(--font-display);
-  letter-spacing: -.06em;
+  letter-spacing: -0.03em;
   color: var(--forest-dark);
 }
 
@@ -67,7 +67,7 @@
 
 h2 {
   font: 700 clamp(1.25rem, 1.8vw, 1.5rem) var(--font-display);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
@@ -89,7 +89,7 @@ h2 {
 
 .overview-tile__value {
   font: 700 2.3rem/1 var(--font-display);
-  letter-spacing: -.05em;
+  letter-spacing: -0.025em;
   color: var(--forest-dark);
 }
 
@@ -151,6 +151,13 @@ h2 {
   border-radius: .75rem;
   background: var(--paper);
   border: .0625rem solid var(--line);
+}
+
+.home-list__body {
+  display: grid;
+  gap: .125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .home-list__date {

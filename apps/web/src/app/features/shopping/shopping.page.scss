@@ -87,7 +87,7 @@
   &__title-wrap {
     gap: .625rem;
     min-width: 0;
-    h3, h4 { margin: 0; font: 700 1.35rem var(--font-display); letter-spacing: -.03em; }
+    h3, h4 { margin: 0; font: 700 1.35rem var(--font-display); letter-spacing: -0.015em; }
     p { margin: 0; color: var(--muted); font-size: .86rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   }
 
