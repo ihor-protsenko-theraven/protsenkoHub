@@ -74,7 +74,9 @@ describe('ChildrenPage', () => {
     expect(host.querySelector('#page-title')?.textContent).toBe('Діти');
     expect(host.textContent).not.toContain('Соломія');
 
-    host.querySelectorAll('button').item(1).click();
+    Array.from(host.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Додати задачу')
+      ?.click();
     fixture.detectChanges();
     await fixture.whenStable();
 
