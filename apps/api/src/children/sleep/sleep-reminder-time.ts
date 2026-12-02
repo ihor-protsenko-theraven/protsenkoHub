@@ -79,7 +79,8 @@ export async function notifySleepReminderScheduler(): Promise<void> {
       body: JSON.stringify({ dirty: true }),
       signal: AbortSignal.timeout(SLEEP_REMINDER.schedulerTimeoutMs),
     });
-    if (!response.ok) schedulerLogger.warn(`Schedule update returned ${response.status}`);
+    if (!response.ok)
+      schedulerLogger.warn(`Schedule update returned ${response.status}`);
   } catch {
     schedulerLogger.warn('Schedule update could not reach the reminder worker');
   }

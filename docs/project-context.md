@@ -141,7 +141,14 @@ Prisma-клієнт генерується в `postinstall` (пропускає�
 - `JwtStrategy` для мобільних і віджетних токенів завантажує `mobileSession` разом із `user` і `memberships` одним запитом.
 - `SleepReminderService.dispatch()` пропускає родини з активним сном і повертає `nextReminderAt`; Cloudflare Worker (`workers/sleep-reminders`) зберігає цей час у KV `REMINDER_SCHEDULE` і не будить Render/Vercel/Neon до настання нагадування.
 - На Render (`SERVE_WEB=true`) увімкнено `compression` і `Cache-Control: public, max-age=31536000, immutable` для хешованих бандлів (`no-cache` для `index.html`, `ngsw.json`, `ngsw-worker.js`, `manifest.webmanifest`).
-- На екрані сну (`SleepPage`) інтервал фонового оновлення — 5 хв (`SLEEP_UI.pollMs = 300_000`), а `visibilitychange` обмежено throttle 30 с.
+- Сторінка сну не може показувати застарілі дані мовчки. Поки сторінка видима, раз на 30 с (`SLEEP_UI.pollMs`) іде дешевий `GET /api/v1/children/sleep/status` (лише версія). Повний огляд перечитується, тільки коли версія змінилася. Те саме відбувається при `focus`, `pageshow`, `online` і `visibilitychange`, а також одразу після push із тегом `sleep-*` від другого з батьків.
+- Відповідь із локальної копії PWA (`pwaSnapshotInterceptor`, IndexedDB) має заголовок `X-Pwa-Snapshot-Saved-At`. Сторінка сну показує «Звіряємо з сервером…» або «Немає зв’язку…» з часом, на який дані точні. Не прибирайте цей заголовок і не кешуйте `/children/sleep*` у `ngsw-config.json`.
+- Service worker кешує лише оболонку, шрифти (`public/fonts`, latin + cyrillic) і довідник прикорму. Дані екранів кешує `pwaSnapshotInterceptor`; не дублюйте їх у `dataGroups`.
+- `SLEEP_REMINDER_SCHEDULER_URL` на API вмикає миттєве скидання розкладу Worker'а після зміни сну. API повідомляє Worker'у `schedulerLinked: true`, і той перевіряє розклад раз на 6 год замість щогодини.
+- `DataRetentionService` раз на добу під час виклику Worker'а видаляє мобільні сесії й запрошення, прострочені понад 30 днів. Окремого cron-запиту немає.
+- Не ставте зовнішні «пінгери аптайму»: вони з’їдять ліміт годин Render і обчислень Neon.
+- `render.yaml` пропускає збірку для змін лише в `docs/`, `workers/`, `apps/mobile/` і Markdown.
+- Вкладку реєстрації на вході видно, лише коли `GET /api/v1/auth/config` повертає `registrationOpen: true` (`ALLOW_REGISTRATION` не `false`).
 
 `@nestjs/config`, `@nestjs/jwt` і `@nestjs/passport` зафіксовані на останніх CommonJS-версіях. Збірка Vercel підключає їх через `require()`. Не піднімайте ці пакети на ESM-релізи 12.x.
 
