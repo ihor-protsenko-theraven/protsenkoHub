@@ -1,4 +1,4 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, HttpContext, httpResource } from '@angular/common/http';
 import { SwPush } from '@angular/service-worker';
 import { computed, DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -6,6 +6,7 @@ import { filter, finalize, take, tap } from 'rxjs';
 import { isNativeApp } from '../../core/configs/native-platform.config';
 import { ApiService } from '../../core/services/api.service';
 import { API_BASE_URL } from '../../core/configs/api.config';
+import { SILENT_API_ERROR } from '../../core/toast/api-error.interceptor';
 import { PWA_STARTUP } from '../../core/configs/pwa-startup.config';
 import { SLEEP_WIDGET_BRIDGE } from './sleep-widget-bridge';
 import { SleepKind, SleepOverview, SleepPayload, SleepSession } from './sleep.model';
@@ -74,6 +75,7 @@ export class SleepService {
     this.http.get<{ version: number }>(`${API_BASE_URL}/children/sleep/status`, {
       withCredentials: true,
       cache: 'no-store',
+      context: new HttpContext().set(SILENT_API_ERROR, true),
     }).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => { this.checkingVersion = false; }),

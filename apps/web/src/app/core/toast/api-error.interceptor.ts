@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, tap, throwError } from 'rxjs';
@@ -8,6 +8,9 @@ import { AuthService } from '../services/auth.service';
 import { TOAST_CONFIG } from './toast.config';
 import { ToastService } from './toast.service';
 
+/** Фонова перевірка сама показує стан на екрані, тож спливне повідомлення не потрібне. */
+export const SILENT_API_ERROR = new HttpContextToken<boolean>(() => false);
+
 export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
   const toasts = inject(ToastService);
   const injector = inject(Injector);
@@ -16,7 +19,7 @@ export const apiErrorInterceptor: HttpInterceptorFn = (request, next) => {
   }), catchError((error: unknown) => {
     if (error instanceof HttpErrorResponse && request.url.startsWith(API_BASE_URL)) {
       if (error.status !== 0) toasts.dismissConnectivityError();
-      toasts.error(apiErrorMessage(error));
+      if (!request.context.get(SILENT_API_ERROR)) toasts.error(apiErrorMessage(error));
       if (
         error.status === 401 &&
         !isNativeApp() &&
