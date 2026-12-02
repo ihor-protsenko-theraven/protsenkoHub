@@ -1,6 +1,6 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { FormField, form, required } from '@angular/forms/signals';
 import { HistoryPanel } from '../../shared/history-panel.component';
 import { Loader } from '../../shared/loader.component';
@@ -20,7 +20,7 @@ const emptyForm = (): TaskForm => ({ title: '', notes: '', dueAt: '', status: 'T
 
 @Component({
   selector: 'app-children-page',
-  imports: [DatePipe, FormField, HistoryPanel, Loader, NgTemplateOutlet, RouterLink],
+  imports: [DatePipe, FormField, HistoryPanel, Loader, NgTemplateOutlet],
   providers: [ChildrenService],
   templateUrl: './children-page.component.html',
   styleUrl: './children-page.component.scss',
@@ -81,6 +81,7 @@ export class ChildrenPage {
 
   edit(task: TaskItem): void {
     this.editingId.set(task.id);
+    this.deletingId.set(null);
     this.model.set({
       title: task.title,
       notes: task.notes ?? '',
@@ -95,6 +96,7 @@ export class ChildrenPage {
   cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
+    this.deletingId.set(null);
     this.error.set('');
   }
 
@@ -153,6 +155,7 @@ export class ChildrenPage {
       next: () => {
         this.busy.set(false);
         this.deletingId.set(null);
+        if (this.editingId() === id) this.cancel();
         this.notice.set('Задачу видалено.');
       },
       error: () => {

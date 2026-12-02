@@ -1,34 +1,25 @@
 <section class="page home" aria-labelledby="page-title">
-  <header class="home-hero">
-    <div class="home-hero__content">
-      <h1 id="page-title">Привіт, {{ firstName() }}!</h1>
-      <p>Події, справи дітей, покупки й прикорм — на одному екрані.</p>
-      <a class="button button--primary" routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a>
-    </div>
-    <div class="home-hero__today" aria-label="Сьогоднішня дата">
-      <span class="home-hero__today-label">Сьогодні</span>
-      <strong>{{ now() | date:'d':'':'uk' }}</strong>
-      <span>{{ now() | date:'LLLL y':'':'uk' }}</span>
-    </div>
+  <header class="page-header home-header">
+    <h1 id="page-title">Привіт, {{ firstName() }}!</h1>
+    <a class="button button--secondary" routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a>
   </header>
 
-  <div class="home-section-heading">
-    <div><h2>Огляд</h2></div>
-  </div>
-  <div class="overview-grid">
+  <app-home-sleep-card />
+
+  <nav class="overview-strip" aria-label="Огляд">
     <a class="panel overview-tile" routerLink="/app/calendar">
       <span class="overview-tile__value">{{ eventCount() }}</span>
-      <strong>Майбутні події</strong>
+      <span>{{ eventCount() === '0' ? 'Подій немає' : 'Події попереду' }}</span>
     </a>
     <a class="panel overview-tile" routerLink="/app/children">
       <span class="overview-tile__value">{{ taskCount() }}</span>
-      <strong>Справи дітей</strong>
+      <span>{{ taskCount() === '0' ? 'Справ немає' : 'Справи дітей' }}</span>
     </a>
     <a class="panel overview-tile" routerLink="/app/shopping">
       <span class="overview-tile__value">{{ shoppingCount() }}</span>
-      <strong>Треба купити</strong>
+      <span>{{ shoppingCount() === '0' ? 'Усе куплено' : 'Треба купити' }}</span>
     </a>
-  </div>
+  </nav>
 
   <div class="home-grid">
     <section class="panel home-card" aria-labelledby="upcoming-title">
@@ -63,7 +54,7 @@
                 @if (task.dueAt; as dueAt) {
                   <strong>{{ dueAt | date:'d':'':'uk' }}</strong><small>{{ dueAt | date:'LLL':'':'uk' }}</small>
                 } @else {
-                  <strong>—</strong><small>дата</small>
+                  <strong aria-hidden="true">—</strong>
                 }
               </span>
               <span class="home-list__body">
@@ -82,8 +73,6 @@
   </div>
 
   <app-home-feeding-card />
-
-  <app-home-sleep-card />
 
   <a class="panel home-outfit" routerLink="/app/outfit">
     <span><strong>Що вдягнути на прогулянку?</strong><small>Одяг за погодою для вашої дитини</small></span>

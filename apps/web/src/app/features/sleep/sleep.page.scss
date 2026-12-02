@@ -37,7 +37,3 @@
 .child-context p { margin: 0; }
 @media (max-width: 40rem) { .reminder-card, .child-context { align-items: stretch; flex-direction: column; } .reminder-card .button { width: 100%; } }
 @media (max-width: 43.75rem) { .stats { grid-template-columns: 1fr 1fr; } .sleep-hero, .block { padding: 1rem; } .week { gap: .25rem; } }
-.sleep-stale { justify-content: space-between; flex-wrap: wrap; }
-.reminder-card.reminder-card--on { flex-direction: row; align-items: center; padding: .75rem 1rem; }
-.reminder-card--on h2 { font-size: 1.05rem; margin: 0; }
-.reminder-card--on .button { width: auto; }

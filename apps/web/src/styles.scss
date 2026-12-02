@@ -164,10 +164,8 @@ a {
   align-items: center;
   gap: .375rem;
   color: var(--forest);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .page h1,
@@ -405,6 +403,11 @@ a {
   border-top: .0625rem solid var(--line);
 }
 
+.form-actions__delete {
+  margin-left: auto;
+  color: var(--danger);
+}
+
 .list {
   display: grid;
   gap: .625rem;
@@ -549,6 +552,11 @@ a {
   font-size: 0.92rem;
   font-weight: 600;
   margin: 0 0 1rem;
+}
+
+.message--action {
+  justify-content: space-between;
+  flex-wrap: wrap;
 }
 
 .message--error {

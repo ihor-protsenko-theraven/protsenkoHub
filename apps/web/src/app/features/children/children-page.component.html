@@ -3,11 +3,7 @@
     <div>
       <h1 id="page-title">Діти</h1>
     </div>
-    <div class="page-actions">
-      <a class="button button--secondary" routerLink="/app/sleep">Трекер сну</a>
-      <a class="button button--secondary" routerLink="/app/measurements">Вимірювання</a>
-      <button class="button button--primary" type="button" (click)="createNew()">Додати задачу</button>
-    </div>
+    <button class="button button--primary" type="button" (click)="createNew()">Додати задачу</button>
   </header>
 
   @if (notice()) { <p class="message message--success" role="status">{{ notice() }}</p> }
@@ -61,25 +57,33 @@
         <div class="form-actions">
           <button class="button button--primary" type="submit" [disabled]="busy()">{{ editingId() ? 'Зберегти зміни' : 'Додати задачу' }}</button>
           <button class="button button--quiet" type="button" (click)="cancel()">Скасувати</button>
+          @if (editingId(); as id) {
+            @if (deletingId() === id) {
+              <div class="confirm">
+                <span>Видалити задачу?</span>
+                <button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(id)">Так</button>
+                <button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button>
+              </div>
+            } @else {
+              <button class="button button--quiet form-actions__delete" type="button" (click)="deletingId.set(id)">Видалити</button>
+            }
+          }
         </div>
       </form>
     </section>
   }
 
-  <div class="panel toolbar">
+  <div class="panel toolbar task-toolbar">
     <label class="field field--search">
-      <span>Пошук</span>
-      <input type="search" placeholder="Назва або нотатки" [value]="search()" (input)="search.set($any($event.target).value)">
+      <span class="sr-only">Пошук задач</span>
+      <input type="search" placeholder="Пошук: назва або нотатки" [value]="search()" (input)="search.set($any($event.target).value)">
     </label>
-    <label class="field field--filter">
-      <span>Статус</span>
-      <select [value]="status()" (change)="status.set($any($event.target).value)">
-        <option value="ALL">Усі відкриті</option>
-        @for (option of openStatuses; track option.value) {
-          <option [value]="option.value">{{ option.label }}</option>
-        }
-      </select>
-    </label>
+    <div class="kind-toggle task-filter" role="group" aria-label="Статус задач">
+      <button type="button" [attr.aria-pressed]="status() === 'ALL'" (click)="status.set('ALL')">Усі</button>
+      @for (option of openStatuses; track option.value) {
+        <button type="button" [attr.aria-pressed]="status() === option.value" (click)="status.set($any(option.value))">{{ option.label }}</button>
+      }
+    </div>
   </div>
 
   <div class="section-heading">
@@ -145,23 +149,14 @@
         }
       </div>
       <div class="list-card__actions">
-        @if (deletingId() === task.id) {
-          <div class="confirm">
-            <span>Видалити?</span>
-            <button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(task.id)">Так</button>
-            <button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button>
-          </div>
-        } @else {
-          <label class="quick-status">
-            <select [value]="task.status" [disabled]="busy()" [attr.aria-label]="'Статус задачі ' + task.title" (change)="changeStatus(task, $any($event.target).value)">
-              @for (option of statuses; track option.value) {
-                <option [value]="option.value">{{ option.label }}</option>
-              }
-            </select>
-          </label>
-          <button class="button button--secondary" type="button" (click)="edit(task)">Змінити</button>
-          <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити задачу ' + task.title" (click)="deletingId.set(task.id)">Видалити</button>
-        }
+        <label class="quick-status">
+          <select [value]="task.status" [disabled]="busy()" [attr.aria-label]="'Статус задачі ' + task.title" (change)="changeStatus(task, $any($event.target).value)">
+            @for (option of statuses; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        <button class="button button--secondary" type="button" (click)="edit(task)">Змінити</button>
       </div>
     </article>
   </ng-template>
