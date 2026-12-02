@@ -95,11 +95,15 @@ export class SleepPage {
   readonly deletingId = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
-  /** Сервер не відповів на останню перевірку: показуємо час, на який дані ще точні. */
-  readonly dataStale = computed(() =>
-    this.snapshot() !== null &&
-    (this.data.overview.status() === 'error' || this.data.statusCheckFailed()),
-  );
+  /**
+   * Чи можуть дані сну бути старими: `syncing` — показуємо локальну копію й чекаємо сервер,
+   * `offline` — сервер не відповів, тож копія лишається до наступної вдалої перевірки.
+   */
+  readonly staleState = computed<'fresh' | 'syncing' | 'offline'>(() => {
+    if (this.snapshot() === null) return 'fresh';
+    if (this.data.overview.status() === 'error' || this.data.statusCheckFailed()) return 'offline';
+    return this.data.fromSnapshot() ? 'syncing' : 'fresh';
+  });
   readonly notice = signal('');
   readonly model = signal<SleepForm>(emptyForm());
   readonly sleepForm = form(this.model, (path) => required(path.startedAt));

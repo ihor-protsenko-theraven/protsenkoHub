@@ -82,6 +82,21 @@ describe('SleepService freshness', () => {
     await vi.waitFor(() => expect(http.match({ method: 'GET', url })).toHaveLength(1));
   });
 
+  it('replaces a saved local copy with a server answer after the version check', async () => {
+    const { service, http } = setup();
+    TestBed.tick();
+    http.expectOne({ method: 'GET', url }).flush(
+      { version: 3, serverNow: new Date().toISOString() },
+      { headers: { 'X-Pwa-Snapshot-Saved-At': '2026-12-02T08:00:00.000Z' } },
+    );
+    await vi.waitFor(() => expect(service.fromSnapshot()).toBe(true));
+
+    service.refreshIfChanged();
+    http.expectOne(`${url}/status`).flush({ version: 3 });
+    TestBed.tick();
+    await vi.waitFor(() => expect(http.match({ method: 'GET', url })).toHaveLength(1));
+  });
+
   it('flags a failed version check so the page can warn about old data', async () => {
     const { service, http } = setup();
     TestBed.tick();

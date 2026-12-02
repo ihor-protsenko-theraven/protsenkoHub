@@ -6,6 +6,7 @@ import { filter, finalize, take, tap } from 'rxjs';
 import { isNativeApp } from '../../core/configs/native-platform.config';
 import { ApiService } from '../../core/services/api.service';
 import { API_BASE_URL } from '../../core/configs/api.config';
+import { PWA_STARTUP } from '../../core/configs/pwa-startup.config';
 import { SLEEP_WIDGET_BRIDGE } from './sleep-widget-bridge';
 import { SleepKind, SleepOverview, SleepPayload, SleepSession } from './sleep.model';
 import { SLEEP_UI } from './sleep.config';
@@ -22,6 +23,10 @@ export class SleepService {
   readonly widgetSyncError = signal('');
   /** Остання перевірка версії не дійшла до сервера: на екрані можуть бути старі дані. */
   readonly statusCheckFailed = signal(false);
+  /** Екран показує локальну копію, бо свіжа відповідь сервера ще не прийшла або не прийде. */
+  readonly fromSnapshot = computed(() =>
+    this.overview.hasValue() && !!this.overview.headers()?.has(PWA_STARTUP.snapshotHeader),
+  );
   readonly overview = httpResource<SleepOverview>(() => ({
     url: `${API_BASE_URL}/children/sleep`,
     withCredentials: true,
@@ -76,7 +81,7 @@ export class SleepService {
       next: ({ version }) => {
         this.statusCheckFailed.set(false);
         if (this.overview.hasValue() && this.overview.value() === overview &&
-            (version !== overview.version ||
+            (this.fromSnapshot() || version !== overview.version ||
              Date.now() - Date.parse(overview.serverNow) >= SLEEP_UI.guidanceRefreshMs)) {
           this.overview.reload();
         }
