@@ -1,3 +1,4 @@
+import type { HttpClient } from '@angular/common/http';
 type SleepWidgetState = 'idle' | 'sleeping' | 'paused' | 'stale';
 
 export interface SleepWidgetSnapshot {
@@ -26,4 +27,36 @@ export interface SleepWidgetSnapshot {
 
 export interface CachedSleepWidgetSnapshot extends SleepWidgetSnapshot {
   receivedAt: string;
+}
+
+export interface WidgetActionCredential {
+  token: string;
+  expiresAt: string;
+}
+
+export interface WidgetActionOptions {
+  actionCredential: WidgetActionCredential | null;
+  apiOrigin: string;
+}
+
+export interface SleepWidgetPlugin {
+  setSnapshot(options: {
+    snapshot: string;
+    actionCredential: WidgetActionCredential | null;
+    apiOrigin: string;
+  }): Promise<void>;
+  clear(): Promise<void>;
+}
+
+/** Платформа й нативний плагін, які міст отримує явно: так тести не залежать від мока модуля. */
+export interface SleepWidgetRuntime {
+  isNative(): boolean;
+  plugin: SleepWidgetPlugin;
+}
+
+export interface SleepWidgetBridge {
+  clear(): Promise<void>;
+  refresh(http: HttpClient, isCurrent?: () => boolean): Promise<void>;
+  publish(snapshot: SleepWidgetSnapshot, isCurrent: () => boolean): Promise<void>;
+  setActionCredential(credential: WidgetActionCredential | null): void;
 }
