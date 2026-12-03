@@ -32,6 +32,7 @@
     "db:seed": "npm exec -w api -- prisma db seed",
     "db:deploy": "node ./scripts/with-database-env.js npm exec -w api -- prisma migrate deploy",
     "db:bootstrap": "node ./scripts/bootstrap-admin.js",
+    "db:import-legacy": "node ./scripts/import-legacy-data.js",
     "test:api": "npm run test -w api",
     "test:web": "npm run test -w web -- --watch=false",
     "test": "npm run test:api && npm run test:web",

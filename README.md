@@ -360,7 +360,8 @@ stateDiagram-v2
    - додайте секрет `CRON_SECRET` у Worker (той самий, що в API);
    - перевірте `APP_ORIGIN` у `wrangler.jsonc`;
    - виконайте `npx wrangler deploy --config workers/sleep-reminders/wrangler.jsonc`;
-   - задайте `SLEEP_REMINDER_SCHEDULER_URL` у середовищі API для оновлення розкладу після зміни сну, профілю дитини або підписки. Origin має приймати `POST /schedule` через маршрут Worker чи власний домен.
+   - задайте `SLEEP_REMINDER_SCHEDULER_URL` у середовищі API для оновлення розкладу після зміни сну, профілю дитини або підписки. Це адреса Worker'а, яку друкує `wrangler deploy` (`https://protsenkohub-sleep-reminders.<субдомен>.workers.dev`, бо `workers_dev: true`), або власний домен. Без `CRON_SECRET` Worker відповідає 401;
+   - перевірте: `curl -X POST <адреса>/schedule -H "Authorization: Bearer <CRON_SECRET>"` повертає `{"ok":true}`.
 4. На Android або iOS (iOS 16.4+) додайте PWA на головний екран, відкрийте «Сон» і натисніть «Увімкнути».
 
 #### Перехід на Durable Object Alarm
@@ -484,6 +485,7 @@ npm run sync:mobile:ios      # синхронізувати лише iOS (на m
 | `npm run db:deploy` | Застосування production-міграцій (`prisma migrate deploy`) |
 | `npm run db:seed` | Заповнення локальної бази демо-даними |
 | `npm run sync:mobile` | Збірка Angular для мобільних платформ та синхронізація Capacitor |
+| `npm run db:import-legacy -- --email you@example.com` | Перенести контакти й задачі зі старої бази (`OLD_DATABASE_URL`) у родину цього акаунта в базі `DATABASE_URL`. Без `--apply` лише показує список; повторний запуск не дублює записи |
 | `npm run deploy:render` | Запустити деплой на Render через `RENDER_DEPLOY_HOOK_URL` (з env або `.env.local`); `deploy:render:clean` — зі скиданням build-кешу |
 | `npm run deploy:koyeb` | Запустити редеплой на Koyeb через `KOYEB_API_TOKEN` і `KOYEB_SERVICE_ID` (з env або `.env.local`); `deploy:koyeb:clean` — без build-кешу |
 | `npm run deploy:vps` | Зібрати й запустити продакшен-стек (Postgres + App + Caddy HTTPS) на VPS із `.env.prod` (шаблон — [`env.prod.example`](env.prod.example)) |
