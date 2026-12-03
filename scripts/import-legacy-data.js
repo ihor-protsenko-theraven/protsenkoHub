@@ -42,10 +42,12 @@ function client(url) {
   return new PrismaClient({ datasources: { db: { url } } });
 }
 
-/** Родина, до якої належить акаунт із цим email. */
-async function householdOf(db, email) {
+/** Родини акаунта з цим email; активна (та, яку показує застосунок) — першою. */
+async function householdOf(db, email, { withActive = true } = {}) {
+  // У старій схемі ще немає "activeHouseholdId": там беремо родини в порядку вступу.
+  const active = withActive ? '(h."id" = u."activeHouseholdId")' : 'false';
   const rows = await db.$queryRawUnsafe(
-    `SELECT h."id", h."name" FROM "Household" h
+    `SELECT h."id", h."name", ${active} AS "active" FROM "Household" h
        JOIN "Membership" m ON m."householdId" = h."id"
        JOIN "User" u ON u."id" = m."userId"
       WHERE lower(u."email") = $1
@@ -53,6 +55,11 @@ async function householdOf(db, email) {
     email,
   );
   return rows;
+}
+
+/** Застосунок показує активну родину акаунта, а без неї — найпершу. */
+function activeHousehold(rows) {
+  return rows.find((row) => row.active === true) ?? rows[0];
 }
 
 /**
@@ -84,7 +91,7 @@ async function main() {
     console.log(`Стара база: ${hostOf(sourceUrl)}`);
     console.log(`Нова база:  ${hostOf(targetUrl)}`);
 
-    const sourceHouseholds = await householdOf(source, args.sourceEmail);
+    const sourceHouseholds = await householdOf(source, args.sourceEmail, { withActive: false });
     if (!sourceHouseholds.length) throw new Error(`У старій базі немає родини для ${args.sourceEmail}.`);
     if (sourceHouseholds.length > 1) {
       console.log(`У старій базі ${args.sourceEmail} має ${sourceHouseholds.length} родини, беремо першу: ${sourceHouseholds[0].name}.`);
@@ -92,10 +99,28 @@ async function main() {
     const targetHouseholds = await householdOf(target, args.email);
     if (!targetHouseholds.length) throw new Error(`У новій базі немає родини для ${args.email}. Увійдіть у застосунок цим email.`);
     const from = sourceHouseholds[0];
-    const to = targetHouseholds[0];
+    const to = activeHousehold(targetHouseholds);
+    if (targetHouseholds.length > 1) {
+      console.log(`У новій базі ${args.email} має ${targetHouseholds.length} родини:`);
+      for (const row of targetHouseholds) console.log(`  ${row.id === to.id ? '→' : ' '} «${row.name}»${row.id === to.id ? ' (її показує застосунок)' : ''}`);
+    }
     console.log(`Звідки: «${from.name}» → куди: «${to.name}»\n`);
 
     const old = await readSource(source, from.id);
+    // Записи з попереднього запуску могли потрапити в іншу родину цього ж акаунта: їх переміщуємо.
+    const otherIds = targetHouseholds.filter((row) => row.id !== to.id).map((row) => row.id);
+    const misplaced = otherIds.length ? {
+      contacts: await target.contact.findMany({ where: { id: { in: old.contacts.map((row) => row.id) }, householdId: { in: otherIds } }, select: { id: true, name: true } }),
+      tasks: await target.solomiyaTask.findMany({ where: { id: { in: old.tasks.map((row) => row.id) }, householdId: { in: otherIds } }, select: { id: true, title: true } }),
+    } : { contacts: [], tasks: [] };
+    const misplacedIds = new Set([...misplaced.contacts, ...misplaced.tasks].map((row) => row.id));
+    old.contacts = old.contacts.filter((row) => !misplacedIds.has(row.id));
+    old.tasks = old.tasks.filter((row) => !misplacedIds.has(row.id));
+    if (misplacedIds.size) {
+      console.log(`Перемістимо з іншої вашої родини: ${misplaced.contacts.length} контакт(и), ${misplaced.tasks.length} задач(і).`);
+      for (const row of misplaced.contacts) console.log(`  ↪ ${row.name}`);
+      for (const row of misplaced.tasks) console.log(`  ↪ ${row.title}`);
+    }
     const targetUsers = await target.user.findMany({ select: { id: true, email: true } });
     const plan = buildImportPlan({
       source: { contacts: old.contacts, tasks: old.tasks },
@@ -112,7 +137,7 @@ async function main() {
     console.log(`Задачі: перенесемо ${plan.tasks.length}, вже є ${plan.skippedTasks.length}.`);
     for (const task of plan.tasks) console.log(`  + ${task.title} [${task.status}]`);
 
-    if (!plan.contacts.length && !plan.tasks.length) {
+    if (!plan.contacts.length && !plan.tasks.length && !misplacedIds.size) {
       console.log('\nПереносити нічого.');
       return;
     }
@@ -121,9 +146,12 @@ async function main() {
       return;
     }
     await target.$transaction([
+      target.contact.updateMany({ where: { id: { in: misplaced.contacts.map((row) => row.id) } }, data: { householdId: to.id } }),
+      target.solomiyaTask.updateMany({ where: { id: { in: misplaced.tasks.map((row) => row.id) } }, data: { householdId: to.id } }),
       target.contact.createMany({ data: plan.contacts, skipDuplicates: true }),
       target.solomiyaTask.createMany({ data: plan.tasks, skipDuplicates: true }),
     ]);
+    if (misplacedIds.size) console.log(`Переміщено в «${to.name}»: ${misplacedIds.size}.`);
     console.log(`\nГотово: записано ${count(plan.contacts.length, ['контакт', 'контакти', 'контактів'])} і ${count(plan.tasks.length, ['задачу', 'задачі', 'задач'])}.`);
   } finally {
     await Promise.all([source.$disconnect(), target.$disconnect()]);
