@@ -7,6 +7,13 @@
   </header>
 
   @if (notice()) { <p class="message message--success" role="status">{{ notice() }}</p> }
+  @if (syncPending()) { <p class="message" role="status">{{ pendingCopy }}</p> }
+  @if (outbox.notice()) {
+    <p class="message message--action" role="status"><span>{{ outbox.notice() }}</span><button class="button button--quiet" type="button" (click)="outbox.dismissMessages()">Зрозуміло</button></p>
+  }
+  @if (outbox.error()) {
+    <p class="message message--error message--action" role="alert"><span>{{ outbox.error() }}</span><button class="button button--quiet" type="button" (click)="outbox.dismissMessages()">Зрозуміло</button></p>
+  }
   @if (error() && !formOpen()) { <p class="message message--error" role="alert">{{ error() }}</p> }
   @if (data.widgetSyncError()) { <p class="message message--error" role="status">{{ data.widgetSyncError() }}</p> }
 
@@ -55,7 +62,9 @@
                   Пауза {{ pause.startedAt | sleepTime:sleep.timeZone }}
                   @if (pause.endedAt) { – {{ pause.endedAt | sleepTime:sleep.timeZone }} } @else { · зараз }
                 </span>
-                <button type="button" class="button button--quiet" (click)="openPauseAdjust(pause)">Змінити</button>
+                @if (!syncPending()) {
+                  <button type="button" class="button button--quiet" (click)="openPauseAdjust(pause)">Змінити</button>
+                }
               </li>
             }
           </ul>
@@ -114,7 +123,7 @@
         } @else {
           <button class="button button--primary" type="button" [disabled]="busy()" (click)="start()">Старт сну</button>
           @if (latestSavedSession()) {
-            <button class="button button--secondary" type="button" [disabled]="busy() || !continuableSession()" (click)="continueSaved()">Продовжити останній сон</button>
+            <button class="button button--secondary" type="button" [disabled]="busy() || syncPending() || !continuableSession()" (click)="continueSaved()">Продовжити останній сон</button>
           }
         }
       </div>
@@ -123,7 +132,7 @@
         <p class="field-help">Цей сон уже не можна продовжити: один запис обмежений 16 годинами від початку. Почніть новий сон.</p>
       }
 
-      @if (sleep.active) {
+      @if (sleep.active && !syncPending()) {
         <details class="fold">
           <summary>Виправити запис</summary>
           <div class="hero-actions">

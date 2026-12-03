@@ -1,3 +1,4 @@
+import { sleepOutboxTestProviders } from './sleep-outbox.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -10,6 +11,7 @@ describe('SleepService daily total', () => {
   it('refreshes after a saved sleep even when an overview request is already running', async () => {
     TestBed.configureTestingModule({
       providers: [
+        ...sleepOutboxTestProviders(),
         provideHttpClient(),
         provideHttpClientTesting(),
         SleepService,
@@ -56,6 +58,7 @@ describe('SleepService freshness', () => {
   function setup(push?: { isEnabled: boolean; messages: Subject<object> }) {
     TestBed.configureTestingModule({
       providers: [
+        ...sleepOutboxTestProviders(),
         provideHttpClient(),
         provideHttpClientTesting(),
         SleepService,

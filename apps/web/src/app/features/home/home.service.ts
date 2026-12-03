@@ -6,7 +6,6 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import type { FeedingRecord } from '../feeding/feeding.model';
 import type { ShoppingItem } from '../shopping/shopping.model';
-import type { SleepKind, SleepSession } from '../sleep/sleep.model';
 import { HomeShoppingItem, HomeSnapshot } from './home.model';
 
 @Injectable()
@@ -71,29 +70,5 @@ export class HomeService {
           );
         }),
       );
-  }
-
-  startSleep(kind: SleepKind) {
-    return this.api
-      .post<{ session: SleepSession; resumed: boolean }>('/children/sleep/start', { kind })
-      .pipe(tap(() => this.snapshot.reload()));
-  }
-
-  pauseSleep() {
-    return this.api
-      .post<{ session: SleepSession; alreadyPaused: boolean }>('/children/sleep/pause', {})
-      .pipe(tap(() => this.snapshot.reload()));
-  }
-
-  resumeSleep() {
-    return this.api
-      .post<{ session: SleepSession }>('/children/sleep/resume', {})
-      .pipe(tap(() => this.snapshot.reload()));
-  }
-
-  stopSleep() {
-    return this.api
-      .post<{ session: SleepSession }>('/children/sleep/stop', {})
-      .pipe(tap(() => this.snapshot.reload()));
   }
 }

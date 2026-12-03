@@ -2,14 +2,15 @@ import { HttpClient, HttpContext, httpResource } from '@angular/common/http';
 import { SwPush } from '@angular/service-worker';
 import { computed, DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { filter, finalize, take, tap } from 'rxjs';
+import { filter, finalize, skip, take, tap } from 'rxjs';
 import { isNativeApp } from '../../core/configs/native-platform.config';
 import { ApiService } from '../../core/services/api.service';
 import { API_BASE_URL } from '../../core/configs/api.config';
 import { SILENT_API_ERROR } from '../../core/toast/api-error.interceptor';
 import { PWA_STARTUP } from '../../core/configs/pwa-startup.config';
 import { SLEEP_WIDGET_BRIDGE } from './sleep-widget-bridge';
-import { SleepKind, SleepOverview, SleepPayload, SleepSession } from './sleep.model';
+import { SleepOutboxService } from './sleep-outbox.service';
+import { SleepOverview, SleepPayload, SleepSession } from './sleep.model';
 import { SLEEP_UI } from './sleep.config';
 
 @Injectable()
@@ -19,6 +20,7 @@ export class SleepService {
   private readonly widget = inject(SLEEP_WIDGET_BRIDGE);
   private readonly destroyRef = inject(DestroyRef);
   private readonly swPush = inject(SwPush, { optional: true });
+  private readonly outbox = inject(SleepOutboxService);
   private readonly native = isNativeApp();
   private checkingVersion = false;
   readonly widgetSyncError = signal('');
@@ -37,6 +39,8 @@ export class SleepService {
   private readonly overviewStatus$ = toObservable(this.overview.status);
 
   constructor() {
+    // Сервер прийняв дії з черги: перечитуємо огляд, щоб показати його розрахунки.
+    toObservable(this.outbox.synced).pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
     if (this.swPush?.isEnabled) {
       this.swPush.messages.pipe(
         filter((message) => isSleepPush(message)),
@@ -103,30 +107,6 @@ export class SleepService {
         takeUntilDestroyed(this.destroyRef),
       ).subscribe(() => this.overview.reload());
     }
-  }
-
-  start(payload: { kind: SleepKind; startedAt?: string; notes?: string | null }) {
-    return this.api
-      .post<{ session: SleepSession; resumed: boolean }>('/children/sleep/start', payload)
-      .pipe(tap(() => this.refresh()));
-  }
-
-  stop(payload: { endedAt?: string; notes?: string | null }) {
-    return this.api
-      .post<{ session: SleepSession }>('/children/sleep/stop', payload)
-      .pipe(tap(() => this.refresh()));
-  }
-
-  pause(payload: { startedAt?: string } = {}) {
-    return this.api
-      .post<{ session: SleepSession; alreadyPaused: boolean }>('/children/sleep/pause', payload)
-      .pipe(tap(() => this.refresh()));
-  }
-
-  resume(payload: { endedAt?: string } = {}) {
-    return this.api
-      .post<{ session: SleepSession }>('/children/sleep/resume', payload)
-      .pipe(tap(() => this.refresh()));
   }
 
   continueSaved(id: string) {

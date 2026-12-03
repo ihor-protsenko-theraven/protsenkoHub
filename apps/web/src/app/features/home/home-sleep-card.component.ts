@@ -1,12 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { skip } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
 import { Loader } from '../../shared/loader.component';
 import { formatMinutes } from '../sleep/sleep-clock';
 import type { SleepKind, SleepSession } from '../sleep/sleep.model';
 import { SleepTimePipe } from '../sleep/sleep-time.pipe';
 import { HomeService } from './home.service';
+import { SLEEP_OUTBOX } from '../sleep/sleep-outbox.config';
+import { SleepOutboxService } from '../sleep/sleep-outbox.service';
+import { applySleepOutbox } from '../sleep/sleep-outbox.util';
 
 @Component({
   selector: 'app-home-sleep-card',
@@ -19,9 +23,26 @@ export class HomeSleepCard {
   private readonly home = inject(HomeService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly outbox = inject(SleepOutboxService);
+  private readonly auth = inject(AuthService);
+
   readonly snapshot = this.home.snapshot;
-  readonly busy = signal(false);
+  /** Сон із головної з натисканнями, які ще не дійшли до сервера. */
+  readonly sleep = computed(() => this.snapshot.hasValue()
+    ? applySleepOutbox(this.snapshot.value().sleep, this.outbox.actions(), this.auth.user()?.displayName ?? null)
+    : null);
+  readonly syncPending = computed(() => this.outbox.pending().length > 0);
+  readonly pendingCopy = SLEEP_OUTBOX.copy.pending;
   readonly sleepDuration = formatMinutes;
+  private readonly clockOffset = computed(() => {
+    const serverNow = this.snapshot.hasValue() ? this.snapshot.value().sleep.serverNow : null;
+    return serverNow ? Date.parse(serverNow) - Date.now() : 0;
+  });
+
+  constructor() {
+    toObservable(this.outbox.synced).pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.snapshot.reload());
+  }
 
   isPaused(active: SleepSession | null): boolean {
     return !!active?.pauses.some((pause) => pause.endedAt === null);
@@ -32,40 +53,16 @@ export class HomeSleepCard {
   }
 
   start(kind: SleepKind): void {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.home
-      .startSleep(kind)
-      .pipe(
-        finalize(() => this.busy.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({ error: () => undefined });
+    if (this.sleep()?.active) return;
+    this.outbox.record('start', { kind, clockOffsetMs: this.clockOffset() });
   }
 
   togglePause(active: SleepSession): void {
-    if (this.busy()) return;
-    this.busy.set(true);
-    const request$ = this.isPaused(active)
-      ? this.home.resumeSleep()
-      : this.home.pauseSleep();
-    request$
-      .pipe(
-        finalize(() => this.busy.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({ error: () => undefined });
+    this.outbox.record(this.isPaused(active) ? 'resume' : 'pause', { clockOffsetMs: this.clockOffset() });
   }
 
   stop(): void {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.home
-      .stopSleep()
-      .pipe(
-        finalize(() => this.busy.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({ error: () => undefined });
+    if (!this.sleep()?.active) return;
+    this.outbox.record('stop', { clockOffsetMs: this.clockOffset() });
   }
 }

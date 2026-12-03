@@ -24,6 +24,10 @@ import {sleepKindLabel} from './sleep-kind.util';
 import {SavedPauseForm, SleepForm, SleepKind, SleepOverview, SleepPause, SleepPayload, SleepSession, WeekDay,} from './sleep.model';
 import {normalizeSleepOverview} from './sleep-overview.util';
 import {SleepService} from './sleep.service';
+import {SleepOutboxService} from './sleep-outbox.service';
+import {applySleepOutbox} from './sleep-outbox.util';
+import {SLEEP_OUTBOX} from './sleep-outbox.config';
+import {AuthService} from '../../core/services/auth.service';
 import {SleepReminderService} from './sleep-reminder.service';
 import {SleepStatus} from './sleep-status.component';
 import {SleepTickerService} from './sleep-ticker.service';
@@ -63,14 +67,26 @@ export class SleepPage {
   private readonly destroyRef = inject(DestroyRef);
   readonly kindLabel = sleepKindLabel;
   readonly minutes = formatMinutes;
-  readonly snapshot = linkedSignal<SleepOverview | null, SleepOverview | null>({
+  readonly outbox = inject(SleepOutboxService);
+  private readonly auth = inject(AuthService);
+  private readonly server = linkedSignal<SleepOverview | null, SleepOverview | null>({
     source: () => this.data.overview.hasValue() ? this.data.overview.value() : null,
     computation: (overview, previous) => overview
       ? normalizeSleepOverview(overview)
       : previous?.value ?? null,
   });
+  /** Огляд сервера з натисканнями, які ще їдуть на сервер: екран не чекає, поки той прокинеться. */
+  readonly snapshot = computed(() => {
+    const server = this.server();
+    return server
+      ? applySleepOutbox(server, this.outbox.actions(), this.auth.user()?.displayName ?? null)
+      : null;
+  });
+  /** Поки черга не порожня, активний сон може бути лише локальним: правки за id чекають сервер. */
+  readonly syncPending = computed(() => this.outbox.pending().length > 0);
+  readonly pendingCopy = SLEEP_OUTBOX.copy.pending;
   readonly clockOffset = computed(() => {
-    const serverNow = this.snapshot()?.serverNow;
+    const serverNow = this.server()?.serverNow;
     return serverNow ? new Date(serverNow).getTime() - Date.now() : 0;
   });
   readonly kind = linkedSignal<{ activeId: string | null; suggested: SleepKind }, SleepKind>({
@@ -100,7 +116,8 @@ export class SleepPage {
    * `offline` — сервер не відповів, тож копія лишається до наступної вдалої перевірки.
    */
   readonly staleState = computed<'fresh' | 'syncing' | 'offline'>(() => {
-    if (this.snapshot() === null) return 'fresh';
+    // Поки є непідтверджені натискання, екран уже каже про це окремим рядком.
+    if (this.snapshot() === null || this.syncPending()) return 'fresh';
     if (this.data.overview.status() === 'error' || this.data.statusCheckFailed()) return 'offline';
     return this.data.fromSnapshot() ? 'syncing' : 'fresh';
   });
@@ -230,23 +247,11 @@ export class SleepPage {
       this.error.set('Час початку некоректний.');
       return;
     }
-    this.busy.set(true);
-    this.data.start({
-      kind: this.kind(),
-      startedAt: startedAt?.toISOString(),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.busy.set(false);
-        this.backdate.set('');
-        this.error.set('');
-        this.notice.set(
-          result.resumed
-            ? 'Сон уже триває. Час початку не змінено.'
-            : 'Сон розпочато.',
-        );
-      },
-      error: (error: unknown) => this.fail(error, 'Не вдалося почати сон.'),
-    });
+    if (this.snapshot()?.active) return;
+    this.outbox.record('start', { kind: this.kind(), at: startedAt ?? undefined, clockOffsetMs: this.clockOffset() });
+    this.backdate.set('');
+    this.error.set('');
+    this.notice.set('Сон розпочато.');
   }
 
   stop(endedAtRaw?: string): void {
@@ -255,41 +260,26 @@ export class SleepPage {
       this.error.set('Час пробудження некоректний.');
       return;
     }
-    this.busy.set(true);
-    this.data.stop({endedAt: endedAt?.toISOString()}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.wakeAt.set('');
-        this.error.set('');
-        this.notice.set('Сон завершено.');
-      },
-      error: (error: unknown) => this.fail(error, 'Не вдалося завершити сон.'),
-    });
+    if (!this.snapshot()?.active) return;
+    this.outbox.record('stop', { at: endedAt ?? undefined, clockOffsetMs: this.clockOffset() });
+    this.wakeAt.set('');
+    this.error.set('');
+    this.notice.set('Сон завершено.');
   }
 
   pause(): void {
-    this.busy.set(true);
-    this.data.pause().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.busy.set(false);
-        this.error.set('');
-        this.notice.set(result.alreadyPaused ? 'Пауза вже триває.' : 'Сон на паузі.');
-      },
-      error: (error: unknown) => this.fail(error, 'Не вдалося поставити паузу.'),
-    });
+    if (this.tracker()?.kind === 'paused' || !this.snapshot()?.active) return;
+    this.outbox.record('pause', { clockOffsetMs: this.clockOffset() });
+    this.error.set('');
+    this.notice.set('Сон на паузі.');
   }
 
   resume(): void {
-    this.busy.set(true);
-    this.data.resume().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.adjust.set(null);
-        this.error.set('');
-        this.notice.set('Сон продовжено.');
-      },
-      error: (error: unknown) => this.fail(error, 'Не вдалося продовжити сон.'),
-    });
+    if (this.tracker()?.kind !== 'paused') return;
+    this.outbox.record('resume', { clockOffsetMs: this.clockOffset() });
+    this.adjust.set(null);
+    this.error.set('');
+    this.notice.set('Сон продовжено.');
   }
 
   continueSaved(): void {

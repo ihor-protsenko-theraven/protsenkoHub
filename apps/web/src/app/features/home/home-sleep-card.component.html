@@ -2,8 +2,7 @@
   <div class="home-sleep__heading">
     <div class="home-sleep__title-group">
       <h2 id="sleep-title">Сон дитини</h2>
-      @if (snapshot.hasValue()) {
-        @let overview = snapshot.value().sleep;
+      @if (sleep(); as overview) {
         <span
           class="home-sleep__badge"
           [class.home-sleep__badge--active]="!!overview.active && !isPaused(overview.active)"
@@ -31,8 +30,11 @@
       <p>Не вдалося завантажити дані про сон.</p>
       <button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button>
     </div>
-  } @else if (snapshot.hasValue()) {
-    @let overview = snapshot.value().sleep;
+  } @else if (sleep(); as overview) {
+    @if (syncPending()) { <p class="home-sleep__pending" role="status">{{ pendingCopy }}</p> }
+    @if (outbox.error() || outbox.notice()) {
+      <p class="home-sleep__pending" role="status">{{ outbox.error() || outbox.notice() }}</p>
+    }
     <div class="home-sleep__guidance">
       <div class="home-sleep__guidance-text">
         <strong>{{ overview.headline }}</strong>
@@ -55,14 +57,12 @@
           <button
             class="button button--primary"
             type="button"
-            [disabled]="busy()"
             (click)="stop()">
             Прокинулась
           </button>
           <button
             class="button button--secondary"
             type="button"
-            [disabled]="busy()"
             (click)="togglePause(active)">
             {{ isPaused(active) ? 'Продовжити' : 'Пауза' }}
           </button>
@@ -70,14 +70,12 @@
           <button
             class="button button--primary"
             type="button"
-            [disabled]="busy()"
             (click)="start(overview.suggestedKind)">
             {{ overview.suggestedKind === 'NIGHT' ? 'Почати нічний сон' : 'Почати денний сон' }}
           </button>
           <button
             class="button button--secondary"
             type="button"
-            [disabled]="busy()"
             (click)="start(alternateKind(overview.suggestedKind))">
             {{ overview.suggestedKind === 'NIGHT' ? 'Денний сон' : 'Нічний сон' }}
           </button>
