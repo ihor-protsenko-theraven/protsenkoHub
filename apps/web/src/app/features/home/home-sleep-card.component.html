@@ -2,8 +2,7 @@
   <div class="home-sleep__heading">
     <div class="home-sleep__title-group">
       <h2 id="sleep-title">Сон дитини</h2>
-      @if (snapshot.hasValue()) {
-        @let overview = snapshot.value().sleep;
+      @if (sleep(); as overview) {
         <span
           class="home-sleep__badge"
           [class.home-sleep__badge--active]="!!overview.active && !isPaused(overview.active)"
@@ -31,8 +30,62 @@
       <p>Не вдалося завантажити дані про сон.</p>
       <button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button>
     </div>
-  } @else if (snapshot.hasValue()) {
-    @let overview = snapshot.value().sleep;
+  } @else if (sleep(); as overview) {
+    @if (syncPending()) { <p class="home-sleep__pending" role="status">{{ pendingCopy }}</p> }
+    @if (outbox.error() || outbox.notice()) {
+      <p class="home-sleep__pending" role="status">{{ outbox.error() || outbox.notice() }}</p>
+    }
+    <div class="home-sleep__guidance">
+      <div class="home-sleep__guidance-text">
+        <strong>{{ overview.headline }}</strong>
+        <p>
+          @if (overview.active; as active) {
+            {{ overview.profile.babyName }} спить з {{ active.startedAt | sleepTime:overview.timeZone }}.
+            @if (overview.detail) {
+              {{ overview.detail }}
+            }
+          } @else if (!overview.profile.birthDate) {
+            Сон можна записувати вже зараз. План денних снів з’явиться після дати народження.
+          } @else {
+            {{ overview.detail }}
+          }
+        </p>
+      </div>
+
+      <div class="home-sleep__actions">
+        @if (overview.active; as active) {
+          <button
+            class="button button--primary"
+            type="button"
+            (click)="stop()">
+            Прокинулась
+          </button>
+          <button
+            class="button button--secondary"
+            type="button"
+            (click)="togglePause(active)">
+            {{ isPaused(active) ? 'Продовжити' : 'Пауза' }}
+          </button>
+        } @else {
+          <button
+            class="button button--primary"
+            type="button"
+            (click)="start(overview.suggestedKind)">
+            {{ overview.suggestedKind === 'NIGHT' ? 'Почати нічний сон' : 'Почати денний сон' }}
+          </button>
+          <button
+            class="button button--secondary"
+            type="button"
+            (click)="start(alternateKind(overview.suggestedKind))">
+            {{ overview.suggestedKind === 'NIGHT' ? 'Денний сон' : 'Нічний сон' }}
+          </button>
+          @if (!overview.profile.birthDate) {
+            <a class="button button--ghost" routerLink="/app/family">Вказати вік</a>
+          }
+        }
+      </div>
+    </div>
+
     <div class="home-sleep__metrics">
       <div class="home-sleep__metric">
         <span>Сьогодні сну</span>
@@ -75,61 +128,6 @@
           <span>Статус</span>
           <strong class="home-sleep__number">{{ overview.active ? (overview.active.startedAt | sleepTime:overview.timeZone) : '—' }}</strong>
           <small>{{ overview.active ? 'час початку сну' : 'очікує запису' }}</small>
-        }
-      </div>
-    </div>
-
-    <div class="home-sleep__guidance">
-      <div class="home-sleep__guidance-text">
-        <strong>{{ overview.headline }}</strong>
-        <p>
-          @if (overview.active; as active) {
-            {{ overview.profile.babyName }} спить з {{ active.startedAt | sleepTime:overview.timeZone }}.
-            @if (overview.detail) {
-              {{ overview.detail }}
-            }
-          } @else if (!overview.profile.birthDate) {
-            Вкажіть дату народження в розділі «Родина», щоб план рахувався від віку дитини.
-          } @else {
-            {{ overview.detail }}
-          }
-        </p>
-      </div>
-
-      <div class="home-sleep__actions">
-        @if (overview.active; as active) {
-          <button
-            class="button button--primary"
-            type="button"
-            [disabled]="busy()"
-            (click)="stop()">
-            Прокинулась
-          </button>
-          <button
-            class="button button--secondary"
-            type="button"
-            [disabled]="busy()"
-            (click)="togglePause(active)">
-            {{ isPaused(active) ? 'Продовжити' : 'Пауза' }}
-          </button>
-        } @else {
-          <button
-            class="button button--primary"
-            type="button"
-            [disabled]="busy()"
-            (click)="start(overview.suggestedKind)">
-            {{ overview.suggestedKind === 'NIGHT' ? 'Почати нічний сон' : 'Почати денний сон' }}
-          </button>
-          <button
-            class="button button--secondary"
-            type="button"
-            [disabled]="busy()"
-            (click)="start(alternateKind(overview.suggestedKind))">
-            {{ overview.suggestedKind === 'NIGHT' ? 'Денний сон' : 'Нічний сон' }}
-          </button>
-          @if (!overview.profile.birthDate) {
-            <a class="button button--ghost" routerLink="/app/family">Вказати вік</a>
-          }
         }
       </div>
     </div>

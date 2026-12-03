@@ -1,22 +1,43 @@
 <section class="page" aria-labelledby="page-title">
   <header class="page-header">
     <div>
-      <span class="eyebrow">{{ snapshot()?.profile?.babyName || 'ДИТИНА' }}</span>
+      <span class="eyebrow">{{ snapshot()?.profile?.babyName || 'Дитина' }}</span>
       <h1 id="page-title">Сон</h1>
     </div>
   </header>
 
   @if (notice()) { <p class="message message--success" role="status">{{ notice() }}</p> }
+  @if (syncPending()) { <p class="message" role="status">{{ pendingCopy }}</p> }
+  @if (outbox.notice()) {
+    <p class="message message--action" role="status"><span>{{ outbox.notice() }}</span><button class="button button--quiet" type="button" (click)="outbox.dismissMessages()">Зрозуміло</button></p>
+  }
+  @if (outbox.error()) {
+    <p class="message message--error message--action" role="alert"><span>{{ outbox.error() }}</span><button class="button button--quiet" type="button" (click)="outbox.dismissMessages()">Зрозуміло</button></p>
+  }
   @if (error() && !formOpen()) { <p class="message message--error" role="alert">{{ error() }}</p> }
   @if (data.widgetSyncError()) { <p class="message message--error" role="status">{{ data.widgetSyncError() }}</p> }
 
   @if (snapshot(); as sleep) {
+    @let stale = staleState();
+    @switch (stale) {
+      @case ('offline') {
+        <div class="message message--error message--action" role="status">
+          <span>Немає зв’язку з сервером. Дані на {{ sleep.serverNow | sleepTime:sleep.timeZone }} можуть бути неактуальні.</span>
+          <button type="button" class="button button--secondary" (click)="data.refreshIfChanged()" [disabled]="data.overview.isLoading()">Оновити</button>
+        </div>
+      }
+      @case ('syncing') {
+        <p class="message" role="status">Збережені дані на {{ sleep.serverNow | sleepTime:sleep.timeZone }}. Звіряємо з сервером…</p>
+      }
+      @case ('fresh') {}
+      @default never;
+    }
     <app-sleep-status [headline]="sleep.headline" [active]="sleep.active" [offset]="clockOffset()" [babyName]="sleep.profile.babyName" />
 
     @if (!sleep.profile.birthDate) {
       <div class="panel child-context">
-        <p>План сну рахується від віку. Укажіть дату народження.</p>
-        <a class="button button--secondary" routerLink="/app/family">Додати дитину</a>
+        <p>План денних снів рахується від віку. Записувати сон можна вже зараз.</p>
+        <a class="button button--secondary" routerLink="/app/family">Вказати дату народження</a>
       </div>
     }
 
@@ -41,7 +62,9 @@
                   Пауза {{ pause.startedAt | sleepTime:sleep.timeZone }}
                   @if (pause.endedAt) { – {{ pause.endedAt | sleepTime:sleep.timeZone }} } @else { · зараз }
                 </span>
-                <button type="button" class="button button--quiet" (click)="openPauseAdjust(pause)">Змінити</button>
+                @if (!syncPending()) {
+                  <button type="button" class="button button--quiet" (click)="openPauseAdjust(pause)">Змінити</button>
+                }
               </li>
             }
           </ul>
@@ -55,7 +78,10 @@
         <p class="page-subtitle">Не спить <app-sleep-timer mode="awake" [startedAt]="sleep.awakeSince" [offset]="clockOffset()" /></p>
       } @else {
         <span class="eyebrow">{{ sleep.awakeSince ? 'Не спить' : 'Ще немає запису' }}</span>
-        <h2 id="tracker-title" class="timer timer--text">{{ sleep.headline }}</h2>
+        <h2 id="tracker-title" class="timer timer--text">
+          @if (sleep.profile.birthDate) { {{ sleep.headline }} }
+          @else { {{ sleep.awakeSince ? 'Готові до наступного сну' : 'Запишіть перший сон' }} }
+        </h2>
         @if (sleep.awakeSince) {
           <p class="page-subtitle">Не спить <app-sleep-timer mode="awake" [startedAt]="sleep.awakeSince" [offset]="clockOffset()" /></p>
         }
@@ -97,7 +123,7 @@
         } @else {
           <button class="button button--primary" type="button" [disabled]="busy()" (click)="start()">Старт сну</button>
           @if (latestSavedSession()) {
-            <button class="button button--secondary" type="button" [disabled]="busy() || !continuableSession()" (click)="continueSaved()">Продовжити останній сон</button>
+            <button class="button button--secondary" type="button" [disabled]="busy() || syncPending() || !continuableSession()" (click)="continueSaved()">Продовжити останній сон</button>
           }
         }
       </div>
@@ -106,7 +132,7 @@
         <p class="field-help">Цей сон уже не можна продовжити: один запис обмежений 16 годинами від початку. Почніть новий сон.</p>
       }
 
-      @if (sleep.active) {
+      @if (sleep.active && !syncPending()) {
         <details class="fold">
           <summary>Виправити запис</summary>
           <div class="hero-actions">
@@ -156,7 +182,11 @@
     <section class="panel reminder-card" aria-labelledby="reminder-title">
       <div>
         <h2 id="reminder-title">Сповіщення</h2>
-        <p>Про наступний сон за 20 і 10 хвилин та в запланований час. Також про зміни другого з батьків.</p>
+        @if (reminders.enabled()) {
+          <p>Увімкнено на цьому пристрої.</p>
+        } @else {
+          <p>Про наступний сон за 20 і 10 хвилин та в запланований час. Також про зміни другого з батьків.</p>
+        }
         @if (!reminders.supported()) {
           <p class="field-help">Для push-сповіщень установіть PWA на головний екран і відкрийте його через HTTPS.</p>
         } @else if (reminders.config.error()) {
@@ -185,6 +215,7 @@
       <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
     </section>
 
+    @if (sleep.profile.birthDate || sleep.activeStale) {
     <section class="panel block" aria-labelledby="plan-title">
       <div class="section-heading">
         <h2 id="plan-title">Решта дня</h2>
@@ -197,9 +228,7 @@
       @if (sleep.profile.updatedByName) { <p class="record-audit">Налаштування оновив: {{ sleep.profile.updatedByName }}</p> }
       @if (sleep.scheduleNote) { <p class="field-help">{{ sleep.scheduleNote }}</p> }
       @if (sleep.detail && sleep.active) { <p class="field-help">{{ sleep.detail }}</p> }
-      @if (!sleep.profile.birthDate && !sleep.activeStale) {
-        <p class="field-help">План з’явиться після дати народження.</p>
-      } @else if (!sleep.schedule.length) {
+      @if (!sleep.schedule.length) {
         <p class="field-help">{{ sleep.activeStale ? 'Уточніть час пробудження для плану.' : 'План з’явиться після пробудження.' }}</p>
       } @else {
         <div class="schedule">
@@ -212,6 +241,7 @@
         </div>
       }
     </section>
+    }
 
     <div class="chips">
       <span class="badge">24 год: {{ minutes(sleep.stats.last24hSleepMin) }}@if (sleep.profile.birthDate) { / {{ minutes(sleep.stats.targetSleepMin) }} }</span>

@@ -1,11 +1,29 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ToastComponent } from './toast.component';
 import { ToastService } from './toast.service';
-import { apiErrorInterceptor } from './api-error.interceptor';
+import { apiErrorInterceptor, SILENT_API_ERROR } from './api-error.interceptor';
 
 describe('global toast messages', () => {
+  it('keeps background checks that report their own state out of the toasts', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        ToastService,
+        provideHttpClient(withInterceptors([apiErrorInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const toasts = TestBed.inject(ToastService);
+    const context = new HttpContext().set(SILENT_API_ERROR, true);
+
+    TestBed.inject(HttpClient).get('/api/v1/children/sleep/status', { context }).subscribe({ error: () => undefined });
+    http.expectOne('/api/v1/children/sleep/status').error(new ProgressEvent('error'));
+    expect(toasts.messages()).toEqual([]);
+    http.verify();
+  });
+
   it('removes a stale connection error after the API responds again', () => {
     TestBed.configureTestingModule({
       providers: [

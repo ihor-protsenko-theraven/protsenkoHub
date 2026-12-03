@@ -55,6 +55,7 @@ export class ContactsPage {
 
   edit(contact: ContactItem): void {
     this.editingId.set(contact.id);
+    this.deletingId.set(null);
     this.model.set({
       name: contact.name,
       category: contact.category,
@@ -70,6 +71,7 @@ export class ContactsPage {
   cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
+    this.deletingId.set(null);
     this.error.set('');
   }
 
@@ -109,6 +111,7 @@ export class ContactsPage {
       next: () => {
         this.busy.set(false);
         this.deletingId.set(null);
+        if (this.editingId() === id) this.cancel();
         this.notice.set('Контакт видалено.');
       },
       error: () => {

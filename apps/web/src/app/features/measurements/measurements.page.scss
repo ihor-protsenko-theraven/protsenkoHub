@@ -14,7 +14,7 @@
   display: flex;
   flex-direction: column;
   gap: .375rem;
-  &__label { font: 700 .8rem/1.2 inherit; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  &__label { font: 700 .82rem/1.2 inherit; color: var(--muted); }
   &__value-row { display: flex; align-items: baseline; gap: .625rem; flex-wrap: wrap; }
   &__value { font: 700 1.75rem/1.2 inherit; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
   &__delta { font-size: .82rem; font-weight: 700; padding: .125rem .5rem; border-radius: 9999px; background: var(--soft); color: var(--forest-dark); }

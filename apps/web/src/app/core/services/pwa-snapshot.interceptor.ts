@@ -1,4 +1,4 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, concat, EMPTY, filter, from, of, switchMap, take, tap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../configs/api.config';
@@ -48,6 +48,8 @@ export const pwaSnapshotInterceptor: HttpInterceptorFn = (request, next) => {
       }),
     );
 
-    return saved ? concat(of(new HttpResponse({ body: saved.body, url })), refresh) : refresh;
+    if (!saved) return refresh;
+    const headers = new HttpHeaders({ [PWA_STARTUP.snapshotHeader]: new Date(saved.savedAt).toISOString() });
+    return concat(of(new HttpResponse({ body: saved.body, url, headers })), refresh);
   }));
 };

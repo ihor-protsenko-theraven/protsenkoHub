@@ -27,7 +27,6 @@
         <span>protsenkoHub</span>
       </a>
       <span class="workspace-header__date">{{ today }}</span>
-      <button type="button" class="mobile-logout" (click)="auth.logout()">Вийти</button>
     </header>
     @if (auth.readOnly()) {
       <div class="offline-banner">
@@ -53,6 +52,10 @@
           <strong>{{ item.label }}</strong>
         </a>
       }
+      <div class="mobile-more__footer">
+        <span>{{ auth.user()?.displayName }}</span>
+        <button type="button" class="logout" (click)="moreOpen.set(false); auth.logout()">Вийти з акаунту</button>
+      </div>
     </nav>
   }
   <nav class="mobile-nav" aria-label="Основна навігація">

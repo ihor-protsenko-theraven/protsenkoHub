@@ -9,6 +9,8 @@ export const PWA_STARTUP = {
     '/feeding/records', '/contacts', '/sleep-reminders/config',
   ],
   cacheMaxAgeMs: 24 * 60 * 60 * 1000,
+  // Відповідь із локальної копії позначена цим заголовком: екран може попередити про старі дані.
+  snapshotHeader: 'X-Pwa-Snapshot-Saved-At',
   sessionRequestTimeoutMs: 25_000,
   sessionStartupTimeoutMs: 75_000,
   sessionRetryDelaysMs: [8_000, 15_000, 25_000],

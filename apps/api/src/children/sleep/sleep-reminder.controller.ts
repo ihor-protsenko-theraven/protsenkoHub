@@ -17,11 +17,16 @@ import {
   PushEndpointDto,
   PushSubscriptionDto,
 } from './dto/push-subscription.dto';
+import { DataRetentionService } from '../../prisma/data-retention.service';
 import { SleepReminderService } from './sleep-reminder.service';
+import { isSleepReminderSchedulerLinked } from './sleep-reminder-time';
 
 @Controller('sleep-reminders')
 export class SleepReminderController {
-  constructor(private readonly reminders: SleepReminderService) {}
+  constructor(
+    private readonly reminders: SleepReminderService,
+    private readonly retention: DataRetentionService,
+  ) {}
 
   @Get('config')
   @UseGuards(JwtAuthGuard)
@@ -44,7 +49,7 @@ export class SleepReminderController {
 
   @Get('dispatch')
   @Header('Cache-Control', 'no-store')
-  dispatch(@Headers('authorization') authorization?: string) {
+  async dispatch(@Headers('authorization') authorization?: string) {
     const secret = process.env.CRON_SECRET;
     const actual = authorization ?? '';
     const expected = secret ? `Bearer ${secret}` : '';
@@ -55,6 +60,9 @@ export class SleepReminderController {
     ) {
       throw new UnauthorizedException();
     }
-    return this.reminders.dispatch();
+    const result = await this.reminders.dispatch();
+    await this.retention.pruneIfDue();
+    // Worker рідше перевіряє розклад, коли API сам повідомляє про зміни сну.
+    return { ...result, schedulerLinked: isSleepReminderSchedulerLinked() };
   }
 }

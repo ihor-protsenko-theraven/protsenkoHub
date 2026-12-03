@@ -4,8 +4,8 @@
 .feeding-focus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1rem; }
 .feeding-focus__card { display: grid; align-content: start; gap: .375rem; padding: 1rem 1.125rem; }
 .feeding-focus__card--done, .guide-card--done { background: color-mix(in srgb, var(--soft) 65%, var(--surface)); border-color: var(--sage); }
-.feeding-focus__label, .guide-card h4 { margin: 0; color: var(--forest); font-size: .75rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
-.feeding-focus__card strong { font: 700 1.35rem var(--font-display); letter-spacing: -.03em; }
+.feeding-focus__label, .guide-card h4 { margin: 0; color: var(--forest); font-size: .82rem; font-weight: 700; }
+.feeding-focus__card strong { font: 700 1.35rem var(--font-display); letter-spacing: -0.015em; }
 .feeding-focus__card small { color: var(--muted); }
 @media (max-width: 43.75rem) { .feeding-focus { grid-template-columns: 1fr; } }
 .feeding-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; margin-bottom: 1rem; border-radius: .875rem; background: var(--soft); border: .0625rem solid var(--line); }

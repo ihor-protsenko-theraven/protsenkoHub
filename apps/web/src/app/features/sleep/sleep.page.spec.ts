@@ -1,3 +1,4 @@
+import { sleepOutboxTestProviders } from './sleep-outbox.testing';
 import { registerLocaleData } from '@angular/common';
 import localeUk from '@angular/common/locales/uk';
 import { signal } from '@angular/core';
@@ -36,11 +37,11 @@ describe('SleepPage', () => {
         bedtimeSpreadMin: null, longestStretchMin: 0 },
     } satisfies SleepOverview;
     const continueSaved = vi.fn().mockReturnValue(of({ session: saved }));
-    TestBed.configureTestingModule({ imports: [SleepPage], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ imports: [SleepPage], providers: [provideRouter([]), ...sleepOutboxTestProviders()] });
     TestBed.overrideComponent(SleepPage, { set: { providers: [
       SleepTickerService,
       { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(),
-        overview: { hasValue: () => true, value: () => overview, reload: vi.fn() }, continueSaved } },
+        overview: { status: () => 'resolved', hasValue: () => true, value: () => overview, reload: vi.fn() }, statusCheckFailed: signal(false), fromSnapshot: signal(false), continueSaved } },
       { provide: SleepReminderService, useValue: { supported: () => false, enabled: () => false,
         busy: () => false, available: () => false,
         config: { error: () => undefined, isLoading: () => false } } },
@@ -64,12 +65,12 @@ describe('SleepPage', () => {
     const error = signal<Error | undefined>(new Error('Request failed'));
     const reload = vi.fn();
 
-    TestBed.configureTestingModule({ imports: [SleepPage] });
+    TestBed.configureTestingModule({ imports: [SleepPage], providers: sleepOutboxTestProviders() });
     TestBed.overrideComponent(SleepPage, {
       set: {
         providers: [
           SleepTickerService,
-          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), overview: {
+          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), statusCheckFailed: signal(false), fromSnapshot: signal(false), overview: {
             status, error, hasValue: () => false, value: () => undefined, reload,
           } } },
           { provide: SleepReminderService, useValue: {} },
@@ -115,13 +116,13 @@ describe('SleepPage', () => {
     const createSavedPause = vi.fn().mockReturnValue(of({ session: active }));
     const reload = vi.fn();
 
-    TestBed.configureTestingModule({ imports: [SleepPage], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ imports: [SleepPage], providers: [provideRouter([]), ...sleepOutboxTestProviders()] });
     TestBed.overrideComponent(SleepPage, {
       set: {
         providers: [
           SleepTickerService,
-          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), overview: {
-            hasValue: () => true, value: () => overview, reload,
+          { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), statusCheckFailed: signal(false), fromSnapshot: signal(false), overview: {
+            status: () => 'resolved', hasValue: () => true, value: () => overview, reload,
           }, createSavedPause } },
           { provide: SleepReminderService, useValue: {
             supported: () => false, enabled: () => false, busy: () => false,

@@ -1,6 +1,8 @@
 const SCHEDULE_KEY = 'sleep-reminder-schedule';
 const EARLY_WAKE_MS = 60_000;
 const IDLE_RECHECK_MS = 60 * 60_000;
+// API, що сам скидає розклад після зміни сну, не треба будити щогодини.
+const LINKED_IDLE_RECHECK_MS = 6 * 60 * 60_000;
 const REQUEST_TIMEOUT_MS = 75_000;
 const MAX_RETRY_MS = 60 * 60_000;
 
@@ -18,7 +20,8 @@ function shouldDispatch(schedule, nowMs) {
     return nowMs >= dueMs - EARLY_WAKE_MS;
   }
   const checkedAt = typeof schedule.checkedAt === 'number' ? schedule.checkedAt : 0;
-  return nowMs - checkedAt >= IDLE_RECHECK_MS;
+  const idleMs = schedule.linked === true ? LINKED_IDLE_RECHECK_MS : IDLE_RECHECK_MS;
+  return nowMs - checkedAt >= idleMs;
 }
 
 async function dispatch(env) {
@@ -43,7 +46,7 @@ async function dispatch(env) {
       (typeof body?.nextReminderAt !== 'string' || !Number.isFinite(Date.parse(body.nextReminderAt)))) {
     throw new Error('Invalid sleep reminder schedule returned by API');
   }
-  return body.nextReminderAt;
+  return { nextReminderAt: body.nextReminderAt, linked: body.schedulerLinked === true };
 }
 
 function constantTimeEquals(a, b) {
@@ -66,14 +69,14 @@ export default {
     if (!kv) throw new Error('REMINDER_SCHEDULE is required in cron mode');
     const current = await kv.get(SCHEDULE_KEY, 'json');
     if (!shouldDispatch(current, nowMs)) return;
-    let nextReminderAt;
+    let result;
     try {
-      nextReminderAt = await dispatch(env);
+      result = await dispatch(env);
     } catch (error) {
       await kv.put(SCHEDULE_KEY, JSON.stringify(failureState(current, Date.now())));
       throw error;
     }
-    await kv.put(SCHEDULE_KEY, JSON.stringify({ nextReminderAt, checkedAt: Date.now(), dirty: false }));
+    await kv.put(SCHEDULE_KEY, JSON.stringify({ ...result, checkedAt: Date.now(), dirty: false }));
   },
 
   async fetch(request, env) {
@@ -105,7 +108,8 @@ export default {
       }
       await env.REMINDER_SCHEDULE.put(
         SCHEDULE_KEY,
-        JSON.stringify({ nextReminderAt, checkedAt: Date.now(), dirty }),
+        // Запит сюди доводить, що API сам повідомляє про зміни розкладу.
+        JSON.stringify({ nextReminderAt, checkedAt: Date.now(), dirty, linked: true }),
       );
     } else {
       return new Response('REMINDER_SCHEDULE is unavailable', { status: 503 });
@@ -151,7 +155,7 @@ export class SleepReminderAlarm {
     let nextReminderAt;
     let failure;
     try {
-      nextReminderAt = await dispatch(this.env);
+      ({ nextReminderAt } = await dispatch(this.env));
     } catch (error) {
       failure = error;
     }

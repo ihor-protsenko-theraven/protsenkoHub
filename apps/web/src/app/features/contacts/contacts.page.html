@@ -31,6 +31,17 @@
       <div class="form-actions">
         <button class="button button--primary" type="submit" [disabled]="busy()">{{ editingId() ? 'Зберегти зміни' : 'Додати контакт' }}</button>
         <button class="button button--quiet" type="button" (click)="cancel()">Скасувати</button>
+        @if (editingId(); as id) {
+          @if (deletingId() === id) {
+            <div class="confirm">
+              <span>Видалити контакт?</span>
+              <button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(id)">Так</button>
+              <button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button>
+            </div>
+          } @else {
+            <button class="button button--quiet form-actions__delete" type="button" (click)="deletingId.set(id)">Видалити</button>
+          }
+        }
       </div>
     </form>
   </section>
@@ -80,18 +91,12 @@
             @if (contact.updatedBy?.displayName; as editor) { <span>Змінив: {{ editor }}</span> }
           </div>
         }</div>
-      <div class="list-card__actions">@if (deletingId() === contact.id) {
-        <div class="confirm"><span>Видалити?</span>
-          <button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(contact.id)">Так
-          </button>
-          <button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button>
-        </div>
-      } @else {
+      <div class="list-card__actions">
+        @if (contact.phone) {
+          <a class="button button--primary" [href]="'tel:' + contact.phone" [attr.aria-label]="'Подзвонити: ' + contact.name">Подзвонити</a>
+        }
         <button class="button button--secondary" type="button" (click)="edit(contact)">Змінити</button>
-        <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити контакт ' + contact.name"
-                (click)="deletingId.set(contact.id)">Видалити
-        </button>
-      }</div>
+      </div>
     </article>
   }</div>
 }

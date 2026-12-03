@@ -6,9 +6,11 @@
   <section class="auth-card panel" aria-labelledby="auth-title">
     <h2 id="auth-title">Вітаємо вдома</h2>
     <div ngTabs class="auth-tabs">
-      <div ngTabList [(selectedTab)]="mode" class="auth-tab-list" aria-label="Спосіб доступу">
+      <div ngTabList [(selectedTab)]="mode" class="auth-tab-list" aria-label="Спосіб доступу" [hidden]="!registrationOpen()">
         <button ngTab value="login" type="button">Увійти</button>
-        <button ngTab value="register" type="button">Створити акаунт</button>
+        @if (registrationOpen()) {
+          <button ngTab value="register" type="button">Створити акаунт</button>
+        }
       </div>
       <div ngTabPanel value="login">
         <ng-template ngTabContent>

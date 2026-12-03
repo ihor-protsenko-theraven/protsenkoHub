@@ -17,3 +17,7 @@ export interface RegisterModel extends LoginModel {
   displayName: string;
   householdName: string;
 }
+
+export interface AuthConfig {
+  registrationOpen: boolean;
+}

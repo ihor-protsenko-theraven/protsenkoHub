@@ -48,17 +48,27 @@ export function nextSleepReminderAt(
 
 const schedulerLogger = new Logger('SleepReminderScheduler');
 
-export async function notifySleepReminderScheduler(): Promise<void> {
+function sleepReminderSchedulerEndpoint(): URL | null {
   const origin = process.env.SLEEP_REMINDER_SCHEDULER_URL?.trim();
   const secret = process.env.CRON_SECRET?.trim();
-  if (!origin || !secret) return;
-  let endpoint: URL;
+  if (!origin || !secret) return null;
   try {
-    endpoint = new URL('/schedule', origin);
+    const endpoint = new URL('/schedule', origin);
+    return endpoint.protocol === 'https:' ? endpoint : null;
   } catch {
-    return;
+    return null;
   }
-  if (endpoint.protocol !== 'https:') return;
+}
+
+/** True when sleep changes reset the worker schedule immediately. */
+export function isSleepReminderSchedulerLinked(): boolean {
+  return sleepReminderSchedulerEndpoint() !== null;
+}
+
+export async function notifySleepReminderScheduler(): Promise<void> {
+  const endpoint = sleepReminderSchedulerEndpoint();
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!endpoint || !secret) return;
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -69,7 +79,8 @@ export async function notifySleepReminderScheduler(): Promise<void> {
       body: JSON.stringify({ dirty: true }),
       signal: AbortSignal.timeout(SLEEP_REMINDER.schedulerTimeoutMs),
     });
-    if (!response.ok) schedulerLogger.warn(`Schedule update returned ${response.status}`);
+    if (!response.ok)
+      schedulerLogger.warn(`Schedule update returned ${response.status}`);
   } catch {
     schedulerLogger.warn('Schedule update could not reach the reminder worker');
   }

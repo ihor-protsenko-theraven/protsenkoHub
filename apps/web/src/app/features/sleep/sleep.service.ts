@@ -1,12 +1,16 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, HttpContext, httpResource } from '@angular/common/http';
+import { SwPush } from '@angular/service-worker';
 import { computed, DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { filter, finalize, take, tap } from 'rxjs';
+import { filter, finalize, skip, take, tap } from 'rxjs';
 import { isNativeApp } from '../../core/configs/native-platform.config';
 import { ApiService } from '../../core/services/api.service';
 import { API_BASE_URL } from '../../core/configs/api.config';
+import { SILENT_API_ERROR } from '../../core/toast/api-error.interceptor';
+import { PWA_STARTUP } from '../../core/configs/pwa-startup.config';
 import { SLEEP_WIDGET_BRIDGE } from './sleep-widget-bridge';
-import { SleepKind, SleepOverview, SleepPayload, SleepSession } from './sleep.model';
+import { SleepOutboxService } from './sleep-outbox.service';
+import { SleepOverview, SleepPayload, SleepSession } from './sleep.model';
 import { SLEEP_UI } from './sleep.config';
 
 @Injectable()
@@ -15,9 +19,17 @@ export class SleepService {
   private readonly http = inject(HttpClient);
   private readonly widget = inject(SLEEP_WIDGET_BRIDGE);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly swPush = inject(SwPush, { optional: true });
+  private readonly outbox = inject(SleepOutboxService);
   private readonly native = isNativeApp();
   private checkingVersion = false;
   readonly widgetSyncError = signal('');
+  /** Остання перевірка версії не дійшла до сервера: на екрані можуть бути старі дані. */
+  readonly statusCheckFailed = signal(false);
+  /** Екран показує локальну копію, бо свіжа відповідь сервера ще не прийшла або не прийде. */
+  readonly fromSnapshot = computed(() =>
+    this.overview.hasValue() && !!this.overview.headers()?.has(PWA_STARTUP.snapshotHeader),
+  );
   readonly overview = httpResource<SleepOverview>(() => ({
     url: `${API_BASE_URL}/children/sleep`,
     withCredentials: true,
@@ -27,6 +39,14 @@ export class SleepService {
   private readonly overviewStatus$ = toObservable(this.overview.status);
 
   constructor() {
+    // Сервер прийняв дії з черги: перечитуємо огляд, щоб показати його розрахунки.
+    toObservable(this.outbox.synced).pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
+    if (this.swPush?.isEnabled) {
+      this.swPush.messages.pipe(
+        filter((message) => isSleepPush(message)),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(() => this.refresh());
+    }
     if (!this.native) return;
     const resolved = computed(() => this.overview.hasValue() ? this.overview.value() : undefined);
     toObservable(resolved).pipe(
@@ -51,7 +71,7 @@ export class SleepService {
   refreshIfChanged(): void {
     if (this.checkingVersion || this.overview.isLoading()) return;
     const overview = this.overview.hasValue() ? this.overview.value() : undefined;
-    if (overview?.version === undefined) {
+    if (overview?.version === undefined || this.overview.status() === 'error') {
       this.overview.reload();
       return;
     }
@@ -59,18 +79,20 @@ export class SleepService {
     this.http.get<{ version: number }>(`${API_BASE_URL}/children/sleep/status`, {
       withCredentials: true,
       cache: 'no-store',
+      context: new HttpContext().set(SILENT_API_ERROR, true),
     }).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => { this.checkingVersion = false; }),
     ).subscribe({
       next: ({ version }) => {
+        this.statusCheckFailed.set(false);
         if (this.overview.hasValue() && this.overview.value() === overview &&
-            (version !== overview.version ||
+            (this.fromSnapshot() || version !== overview.version ||
              Date.now() - Date.parse(overview.serverNow) >= SLEEP_UI.guidanceRefreshMs)) {
           this.overview.reload();
         }
       },
-      error: () => undefined,
+      error: () => this.statusCheckFailed.set(true),
     });
   }
 
@@ -85,30 +107,6 @@ export class SleepService {
         takeUntilDestroyed(this.destroyRef),
       ).subscribe(() => this.overview.reload());
     }
-  }
-
-  start(payload: { kind: SleepKind; startedAt?: string; notes?: string | null }) {
-    return this.api
-      .post<{ session: SleepSession; resumed: boolean }>('/children/sleep/start', payload)
-      .pipe(tap(() => this.refresh()));
-  }
-
-  stop(payload: { endedAt?: string; notes?: string | null }) {
-    return this.api
-      .post<{ session: SleepSession }>('/children/sleep/stop', payload)
-      .pipe(tap(() => this.refresh()));
-  }
-
-  pause(payload: { startedAt?: string } = {}) {
-    return this.api
-      .post<{ session: SleepSession; alreadyPaused: boolean }>('/children/sleep/pause', payload)
-      .pipe(tap(() => this.refresh()));
-  }
-
-  resume(payload: { endedAt?: string } = {}) {
-    return this.api
-      .post<{ session: SleepSession }>('/children/sleep/resume', payload)
-      .pipe(tap(() => this.refresh()));
   }
 
   continueSaved(id: string) {
@@ -150,4 +148,9 @@ export class SleepService {
       .patch<{ napTarget: number | null }>('/children/sleep/profile', payload)
       .pipe(tap(() => this.refresh()));
   }
+}
+
+function isSleepPush(message: object): boolean {
+  const tag = (message as { notification?: { tag?: unknown } }).notification?.tag;
+  return typeof tag === 'string' && tag.startsWith(SLEEP_UI.pushTagPrefix);
 }

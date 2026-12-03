@@ -6,7 +6,7 @@
       "name": "app",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/index.html", "/*.css", "/*.js", "/manifest.webmanifest", "/icons/logo-mark.png", "/icons/logo-full.webp", "/favicon.ico"]
+        "files": ["/index.html", "/*.css", "/*.js", "/manifest.webmanifest", "/icons/logo-mark.png", "/icons/logo-full.webp", "/favicon.ico", "/fonts/*.woff2"]
       }
     },
     {

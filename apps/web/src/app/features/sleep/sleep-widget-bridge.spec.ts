@@ -1,20 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { of, Subject } from 'rxjs';
 import type { SleepWidgetSnapshot } from './sleep-widget.model';
-import {
-  clearSleepWidgetSnapshot,
-  refreshSleepWidgetSnapshot,
-} from './sleep-widget-bridge';
+import { createSleepWidgetWriter } from './sleep-widget-bridge';
 
-const plugin = vi.hoisted(() => ({
+const plugin = {
   setSnapshot: vi.fn(async (_options: { snapshot: string }) => undefined),
   clear: vi.fn(async () => undefined),
-}));
-
-vi.mock('@capacitor/core', () => ({
-  Capacitor: { isNativePlatform: () => true },
-  registerPlugin: () => plugin,
-}));
+};
 
 const snapshot: SleepWidgetSnapshot = {
   schemaVersion: 1,
@@ -36,7 +28,16 @@ const snapshot: SleepWidgetSnapshot = {
 };
 
 describe('sleep widget bridge', () => {
-  beforeEach(() => vi.clearAllMocks());
+  let refreshSleepWidgetSnapshot: ReturnType<typeof createSleepWidgetWriter>['refresh'];
+  let clearSleepWidgetSnapshot: ReturnType<typeof createSleepWidgetWriter>['clear'];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Кожен тест отримує власний міст: черга записів і покоління не переходять між тестами.
+    const writer = createSleepWidgetWriter({ isNative: () => true, plugin });
+    refreshSleepWidgetSnapshot = writer.refresh;
+    clearSleepWidgetSnapshot = writer.clear;
+  });
 
   it('publishes the server snapshot with a local receipt timestamp', async () => {
     const http = { get: vi.fn(() => of(snapshot)) } as unknown as HttpClient;
