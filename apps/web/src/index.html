@@ -11,6 +11,11 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="preload" href="/fonts/source-sans-3-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/source-serif-4-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Будимо сервер (Render засинає після 15 хв простою) ще до завантаження застосунку.
+      // /health не чіпає базу. У нативному застосунку запит просто не пройде, і це нормально.
+      try { fetch('/api/v1/health', { cache: 'no-store', credentials: 'omit' }).catch(function () {}); } catch (e) {}
+    </script>
   </head>
   <body>
     <app-root>

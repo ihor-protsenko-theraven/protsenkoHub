@@ -2,7 +2,7 @@
   "name": "protsenkohub-sleep-reminders",
   "main": "worker.mjs",
   "compatibility_date": "2026-10-20",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "vars": {
     "APP_ORIGIN": "https://protsenko-hub-i5bh.onrender.com",
