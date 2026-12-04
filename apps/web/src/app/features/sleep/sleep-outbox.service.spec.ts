@@ -24,17 +24,18 @@ describe('SleepOutboxService', () => {
 
   it('records the tap while the server is waking up and sends it with the tap time later', async () => {
     const { auth, outbox, http } = setup(true);
-    const tap = new Date('2026-12-03T10:01:00.000Z');
+    // Час натискання відносно «зараз»: черга відкидає старт, старший за 16 годин.
+    const tap = new Date(Date.now() - 5 * 60_000);
     outbox.record('start', { kind: 'NIGHT', at: tap });
 
     http.expectNone(startUrl);
     expect(outbox.pending()).toHaveLength(1);
-    expect(localStorage.getItem(SLEEP_OUTBOX.storageKeyPrefix + 'mom')).toContain('2026-12-03T10:01:00.000Z');
+    expect(localStorage.getItem(SLEEP_OUTBOX.storageKeyPrefix + 'mom')).toContain(tap.toISOString());
 
     auth.readOnly.set(false);
     TestBed.tick();
     const request = http.expectOne(startUrl);
-    expect(request.request.body).toEqual({ startedAt: '2026-12-03T10:01:00.000Z', kind: 'NIGHT' });
+    expect(request.request.body).toEqual({ startedAt: tap.toISOString(), kind: 'NIGHT' });
     request.flush({ resumed: false });
     await vi.waitFor(() => expect(outbox.pending()).toHaveLength(0));
     expect(outbox.synced()).toBe(1);
@@ -65,8 +66,9 @@ describe('SleepOutboxService', () => {
 
   it('cancels a start that is stopped within a minute before it reaches the server', () => {
     const { outbox, http } = setup(true);
-    outbox.record('start', { at: new Date('2026-12-03T10:00:00.000Z') });
-    outbox.record('stop', { at: new Date('2026-12-03T10:00:30.000Z') });
+    const start = Date.now() - 60_000;
+    outbox.record('start', { at: new Date(start) });
+    outbox.record('stop', { at: new Date(start + 30_000) });
     expect(outbox.pending()).toHaveLength(0);
     http.verify();
   });
