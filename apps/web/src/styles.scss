@@ -878,3 +878,8 @@ a {
     background: var(--soft);
   }
 }
+
+/* Іконка застосунку з заокругленням, як на робочому столі iPhone. */
+.app-icon {
+  border-radius: 22.37%;
+}

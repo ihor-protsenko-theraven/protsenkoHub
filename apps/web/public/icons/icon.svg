@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b4470"/>
+      <stop offset="1" stop-color="#2a1f33"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.25" r="0.65">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lilac" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6cdf1"/>
+      <stop offset="1" stop-color="#b48bc9"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbf4"/>
+      <stop offset="1" stop-color="#eedccb"/>
+    </linearGradient>
+    <path id="body" d="M512 880 C 300 750 186 640 186 498 C 186 398 264 326 364 326 C 430 326 484 358 512 406 C 540 358 594 326 660 326 C 760 326 838 398 838 498 C 838 640 724 750 512 880 Z"/>
+    <clipPath id="left"><rect x="0" y="0" width="512" height="1024"/></clipPath>
+    <clipPath id="right"><rect x="512" y="0" width="512" height="1024"/></clipPath>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#120b17" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g filter="url(#shadow)">
+    <!-- Мама (ліва) і тато (правий): голови над «плечима» серця. -->
+    <circle cx="384" cy="246" r="66" fill="url(#lilac)"/>
+    <circle cx="640" cy="246" r="66" fill="url(#cream)"/>
+    <use href="#body" fill="url(#lilac)" clip-path="url(#left)"/>
+    <use href="#body" fill="url(#cream)" clip-path="url(#right)"/>
+  </g>
+  <!-- Немовля на руках: голівка, сповиток, що звужується до ніжок, і руки-колиска під ним. -->
+  <g fill="#3a2a46">
+    <circle cx="400" cy="534" r="58"/>
+    <path d="M478 486 C 560 470 646 490 668 540 C 684 580 652 612 600 614 C 548 616 500 606 478 598 C 462 572 462 512 478 486 Z"/>
+  </g>
+  <path d="M346 604 C 420 672 600 676 676 620" fill="none" stroke="#3a2a46" stroke-width="30" stroke-linecap="round"/>
+</svg>
