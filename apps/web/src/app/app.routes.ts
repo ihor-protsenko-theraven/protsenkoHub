@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { serverWakeGuard } from './core/guards/server-wake.guard';
 
 export const routes: Routes = [
   {
@@ -42,6 +43,7 @@ export const routes: Routes = [
       },
       {
         path: 'sleep',
+        canActivate: [serverWakeGuard],
         loadComponent: () =>
           import('./features/sleep/sleep.page').then((m) => m.SleepPage),
       },
