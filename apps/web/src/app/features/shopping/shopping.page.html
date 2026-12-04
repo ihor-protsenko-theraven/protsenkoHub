@@ -7,7 +7,7 @@
     <form class="panel quick-add" (submit)="$event.preventDefault(); quickAdd()">
       <label class="field quick-add__field">
         <span class="sr-only">Що купити</span>
-        <input #quickInput type="text" autocomplete="off" enterkeyhint="done" placeholder="Що купити?" [formField]="quickForm.name">
+        <input #quickInput type="text" autocomplete="off" enterkeyhint="done" placeholder="Що купити? Напр.: молоко 2л" [formField]="quickForm.name">
       </label>
       <button class="button button--primary" type="submit" [disabled]="busy()">Додати</button>
     </form>

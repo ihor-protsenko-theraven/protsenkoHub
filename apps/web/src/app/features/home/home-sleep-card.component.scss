@@ -1,4 +1,4 @@
-.home-sleep { display: grid; gap: 1rem; padding: 1.25rem 1.375rem; background: linear-gradient(135deg, var(--surface) 0%, var(--soft) 100%); border-color: var(--warm-strong); box-shadow: var(--shadow); }
+.home-sleep { display: grid; gap: 1rem; padding: 1.375rem 1.5rem; }
 .home-sleep__heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
 .home-sleep__title-group { display: flex; align-items: center; gap: .625rem; flex-wrap: wrap; }
 .home-sleep h2 { font: 700 clamp(1.3rem, 1.8vw, 1.55rem) var(--font-display); letter-spacing: -0.015em; margin: 0; }

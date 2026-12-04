@@ -129,33 +129,38 @@
   }
 
   <ng-template #taskCard let-task>
-    <article class="panel list-card">
-      <div class="list-card__main">
-        <h3>{{ task.title }}</h3>
-        <div class="list-card__meta">
-          @if (task.dueAt) { <span>До {{ task.dueAt | date:'d MMM y, HH:mm':'':'uk' }}</span> }
-          @if (asPriority(task.priority) > 1) {
-            <span class="badge" [class.badge--warm]="asPriority(task.priority) === 2" [class.badge--urgent]="asPriority(task.priority) === 3">
-              {{ priorityLabel(asPriority(task.priority)) }}
-            </span>
+    <article class="panel list-card task-card" [class.is-done]="task.status === 'DONE'">
+      <div class="task-card__row">
+        <button
+          class="task-check"
+          type="button"
+          [attr.aria-pressed]="task.status === 'DONE'"
+          [attr.aria-label]="(task.status === 'DONE' ? 'Повернути в роботу: ' : 'Позначити виконаною: ') + task.title"
+          [disabled]="busy()"
+          (click)="toggleDone(task)">
+          <span aria-hidden="true">{{ task.status === 'DONE' ? '✓' : '' }}</span>
+        </button>
+        <div class="list-card__main">
+          <h3>{{ task.title }}</h3>
+          <div class="list-card__meta">
+            @if (task.dueAt) { <span>До {{ task.dueAt | date:'d MMM y, HH:mm':'':'uk' }}</span> }
+            @if (task.status === 'IN_PROGRESS') { <span class="badge">У процесі</span> }
+            @if (asPriority(task.priority) > 1) {
+              <span class="badge" [class.badge--warm]="asPriority(task.priority) === 2" [class.badge--urgent]="asPriority(task.priority) === 3">
+                {{ priorityLabel(asPriority(task.priority)) }}
+              </span>
+            }
+          </div>
+          @if (task.notes) { <p>{{ task.notes }}</p> }
+          @if (task.createdBy?.displayName || task.updatedBy?.displayName) {
+            <div class="record-audit">
+              @if (task.createdBy?.displayName; as creator) { <span>Додав: {{ creator }}</span> }
+              @if (task.updatedBy?.displayName; as editor) { <span>Змінив: {{ editor }}</span> }
+            </div>
           }
         </div>
-        @if (task.notes) { <p>{{ task.notes }}</p> }
-        @if (task.createdBy?.displayName || task.updatedBy?.displayName) {
-          <div class="record-audit">
-            @if (task.createdBy?.displayName; as creator) { <span>Додав: {{ creator }}</span> }
-            @if (task.updatedBy?.displayName; as editor) { <span>Змінив: {{ editor }}</span> }
-          </div>
-        }
       </div>
       <div class="list-card__actions">
-        <label class="quick-status">
-          <select [value]="task.status" [disabled]="busy()" [attr.aria-label]="'Статус задачі ' + task.title" (change)="changeStatus(task, $any($event.target).value)">
-            @for (option of statuses; track option.value) {
-              <option [value]="option.value">{{ option.label }}</option>
-            }
-          </select>
-        </label>
         <button class="button button--secondary" type="button" (click)="edit(task)">Змінити</button>
       </div>
     </article>

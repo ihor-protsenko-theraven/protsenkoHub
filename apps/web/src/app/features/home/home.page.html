@@ -4,8 +4,16 @@
     <a class="button button--secondary" routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a>
   </header>
 
+  <app-home-child-setup />
+
   <app-home-sleep-card />
 
+  @if (nightFocus()) {
+    <p class="home-night">
+      <span>Нічний режим: решта екрана прихована, поки дитина спить.</span>
+      <button class="button button--quiet" type="button" (click)="showAll.set(true)">Показати все</button>
+    </p>
+  } @else {
   <nav class="overview-strip" aria-label="Огляд">
     <a class="panel overview-tile" routerLink="/app/calendar">
       <span class="overview-tile__value">{{ eventCount() }}</span>
@@ -23,13 +31,13 @@
 
   <div class="home-grid">
     <section class="panel home-card" aria-labelledby="upcoming-title">
-      <div class="home-card__heading"><h2 id="upcoming-title">Незабаром</h2><a routerLink="/app/calendar">Усі події</a></div>
+      <div class="home-card__heading"><h2 id="upcoming-title">Незабаром</h2><a class="hit-area" routerLink="/app/calendar">Усі події</a></div>
       @if (snapshot.isLoading()) {
         <div class="home-card__state"><app-loader label="Завантажуємо події…" /></div>
       } @else if (snapshot.error()) {
         <div class="home-card__state"><p>Не вдалося завантажити події.</p><button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button></div>
       } @else if (!upcoming().length) {
-        <div class="home-card__state"><p>Найближчих подій немає.</p><a routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a></div>
+        <div class="home-card__state"><p>Найближчих подій немає.</p><a class="hit-area" routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a></div>
       } @else {
         <ul class="home-list">
           @for (event of upcoming().slice(0, 3); track event.id) {
@@ -39,13 +47,13 @@
       }
     </section>
     <section class="panel home-card" aria-labelledby="tasks-title">
-      <div class="home-card__heading"><h2 id="tasks-title">Справи дітей</h2><a routerLink="/app/children">Усі задачі</a></div>
+      <div class="home-card__heading"><h2 id="tasks-title">Справи дітей</h2><a class="hit-area" routerLink="/app/children">Усі задачі</a></div>
       @if (snapshot.isLoading()) {
         <div class="home-card__state"><app-loader label="Завантажуємо задачі…" /></div>
       } @else if (snapshot.error()) {
         <div class="home-card__state"><p>Не вдалося завантажити задачі.</p><button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button></div>
       } @else if (!openTasks().length) {
-        <div class="home-card__state"><p>Зараз немає справ.</p><a routerLink="/app/children" [queryParams]="{ new: '1' }">Додати задачу</a></div>
+        <div class="home-card__state"><p>Зараз немає справ.</p><a class="hit-area" routerLink="/app/children" [queryParams]="{ new: '1' }">Додати задачу</a></div>
       } @else {
         <ul class="home-list">
           @for (task of openTasks().slice(0, 3); track task.id) {
@@ -90,7 +98,7 @@
           }
         }
       </div>
-      <a routerLink="/app/shopping">Усі покупки</a>
+      <a class="hit-area" routerLink="/app/shopping">Усі покупки</a>
     </div>
 
     <form class="home-shopping__form" (submit)="addQuickShoppingItem($event)">
@@ -98,7 +106,7 @@
         <span class="sr-only">Назва покупки</span>
         <input
           type="text"
-          placeholder="Швидко додати: молоко, хліб, підгузки…"
+          placeholder="Швидко додати: молоко 2л, яйця 10…"
           [value]="quickItemName()"
           (input)="setQuickItemName($event)" />
       </label>
@@ -147,4 +155,5 @@
       <p class="home-shopping__empty">Усе зі списку вже куплено. Додайте нову покупку вище або відкрийте списки.</p>
     }
   </section>
+  }
 </section>

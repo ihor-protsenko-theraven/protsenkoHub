@@ -12,6 +12,7 @@ import {
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../common/current-user.decorator';
 import type { AuthUser } from '../common/types';
+import { notifySleepReminderScheduler } from '../children/sleep/sleep-reminder-time';
 import { CalendarService } from './calendar.service';
 import { CreateEventDto, UpdateEventDto } from './dto/event.dto';
 
@@ -31,7 +32,7 @@ export class CalendarController {
 
   @Post()
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateEventDto) {
-    return this.calendarService.create(user, dto);
+    return this.updateSchedule(this.calendarService.create(user, dto));
   }
 
   @Patch(':id')
@@ -40,11 +41,18 @@ export class CalendarController {
     @Param('id') id: string,
     @Body() dto: UpdateEventDto,
   ) {
-    return this.calendarService.update(user, id, dto);
+    return this.updateSchedule(this.calendarService.update(user, id, dto));
   }
 
   @Delete(':id')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.calendarService.remove(user, id);
+    return this.updateSchedule(this.calendarService.remove(user, id));
+  }
+
+  /** Зміна події зсуває її нагадування: Worker має перечитати розклад. */
+  private async updateSchedule<T>(mutation: Promise<T>): Promise<T> {
+    const result = await mutation;
+    await notifySleepReminderScheduler();
+    return result;
   }
 }

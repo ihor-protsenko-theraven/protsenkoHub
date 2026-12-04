@@ -147,6 +147,7 @@ model Event {
   member       Membership? @relation(fields: [memberId], references: [id], onDelete: SetNull)
   createdBy    User? @relation("EventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy    User? @relation("EventUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  reminderDeliveries EventReminderDelivery[]
 
   @@index([householdId, startsAt])
   @@index([householdId, status, startsAt])
@@ -311,6 +312,7 @@ model PushSubscription {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   household   Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   deliveries  SleepReminderDelivery[]
+  eventDeliveries EventReminderDelivery[]
 
   @@index([householdId])
   @@index([userId])
@@ -340,6 +342,22 @@ model SleepReminderDelivery {
   subscription   PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   @@unique([subscriptionId, awakeSince, leadMinutes])
+}
+
+// One push per device, event, lead time and start time: rescheduling an event
+// (new startsAt) makes its reminders due again.
+model EventReminderDelivery {
+  id             String           @id @default(cuid())
+  subscriptionId String
+  eventId        String
+  leadMinutes    Int
+  startsAt       DateTime
+  sentAt         DateTime         @default(now())
+  subscription   PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  event          Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, eventId, leadMinutes, startsAt])
+  @@index([sentAt])
 }
 
 // Foods and preparation notes are a shared static guide. FeedingRecord is the

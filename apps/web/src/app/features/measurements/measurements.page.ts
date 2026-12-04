@@ -7,12 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
 import { Loader } from '../../shared/loader.component';
 import {
   MEASUREMENT_FILTERS,
   MeasurementFilter,
   createEmptyMeasurementForm,
+  MEASUREMENT_PLACEHOLDERS,
 } from './measurements.config';
 import {
   EnrichedMeasurement,
@@ -32,7 +32,7 @@ import {
 
 @Component({
   selector: 'app-measurements-page',
-  imports: [DatePipe, FormField, Loader, RouterLink],
+  imports: [DatePipe, FormField, Loader],
   providers: [MeasurementsService],
   templateUrl: './measurements.page.html',
   styleUrl: './measurements.page.scss',
@@ -128,6 +128,20 @@ export class MeasurementsPage {
 
   // Helpers for template
   readonly formatWeight = formatWeight;
+  /**
+   * Останні значення — лише підказка в полі, а не заповнене значення:
+   * так стару вагу не збережеш випадково як новий вимір.
+   */
+  readonly placeholders = computed(() => {
+    const { examples, lastPrefix } = MEASUREMENT_PLACEHOLDERS;
+    const hint = (value: number | null | undefined, example: string) =>
+      value != null ? `${lastPrefix} ${String(value).replace('.', ',')}` : example;
+    return {
+      weight: hint(this.latestWeight()?.weightKg, examples.weight),
+      height: hint(this.latestHeight()?.heightCm, examples.height),
+      head: hint(this.latestHead()?.headCircumferenceCm, examples.head),
+    };
+  });
   readonly formatHeight = formatHeight;
   readonly formatHead = formatHead;
   readonly formatWeightDelta = formatWeightDelta;

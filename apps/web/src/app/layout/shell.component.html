@@ -60,7 +60,8 @@
   }
   <nav class="mobile-nav" aria-label="Основна навігація">
     @for (item of primaryNav; track item.path) {
-      <a [routerLink]="item.path" routerLinkActive="is-active" ariaCurrentWhenActive="page" (click)="moreOpen.set(false)">
+      <a [routerLink]="item.path" routerLinkActive="is-active" ariaCurrentWhenActive="page"
+         [class.mobile-nav__sleep]="item.path === sleepPath" (click)="moreOpen.set(false)">
         <span class="nav-icon"><app-nav-icon [name]="item.icon" /></span>
         <span>{{ item.label }}</span>
       </a>

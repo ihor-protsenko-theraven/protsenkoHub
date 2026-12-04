@@ -8,9 +8,10 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { filter, take } from 'rxjs';
 import {form, FormField, required} from '@angular/forms/signals';
-import {RouterLink} from '@angular/router';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Capacitor} from '@capacitor/core';
 import {APP_LOCALE} from '../../core/configs/locale.config';
 import {HistoryPanel} from '../../shared/history-panel.component';
@@ -68,6 +69,8 @@ export class SleepPage {
   readonly kindLabel = sleepKindLabel;
   readonly minutes = formatMinutes;
   readonly outbox = inject(SleepOutboxService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly server = linkedSignal<SleepOverview | null, SleepOverview | null>({
     source: () => this.data.overview.hasValue() ? this.data.overview.value() : null,
@@ -185,6 +188,7 @@ export class SleepPage {
   });
 
   constructor() {
+    this.runShortcut();
     let lastRefreshAt = Date.now();
     const reloadOverview = (force = false) => {
       const now = Date.now();
@@ -213,6 +217,25 @@ export class SleepPage {
     this.destroyRef.onDestroy(() => {
       window.clearInterval(poll);
       for (const [target, type] of freshnessEvents) target.removeEventListener(type, onVisible);
+    });
+  }
+
+  /**
+   * Швидка дія з іконки застосунку («Почати сон» / «Прокинулась»). Чекаємо перший огляд,
+   * навіть збережений, щоб не почати сон поверх уже активного і не завершити неіснуючий.
+   */
+  private runShortcut(): void {
+    const route = this.route;
+    const action = route.snapshot.queryParamMap.get(SLEEP_UI.shortcutParam);
+    if (action !== 'start' && action !== 'stop') return;
+    toObservable(this.snapshot).pipe(
+      filter((overview) => overview !== null),
+      take(1),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => {
+      if (action === 'start') this.start();
+      else this.stop();
+      void this.router.navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
     });
   }
 

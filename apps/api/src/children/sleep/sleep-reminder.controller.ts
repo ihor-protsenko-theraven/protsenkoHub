@@ -17,6 +17,7 @@ import {
   PushEndpointDto,
   PushSubscriptionDto,
 } from './dto/push-subscription.dto';
+import { EventReminderService } from '../../calendar/event-reminder.service';
 import { DataRetentionService } from '../../prisma/data-retention.service';
 import { SleepReminderService } from './sleep-reminder.service';
 import { isSleepReminderSchedulerLinked } from './sleep-reminder-time';
@@ -26,6 +27,7 @@ export class SleepReminderController {
   constructor(
     private readonly reminders: SleepReminderService,
     private readonly retention: DataRetentionService,
+    private readonly events: EventReminderService,
   ) {}
 
   @Get('config')
@@ -60,9 +62,19 @@ export class SleepReminderController {
     ) {
       throw new UnauthorizedException();
     }
-    const result = await this.reminders.dispatch();
+    const sleep = await this.reminders.dispatch();
+    // Подія не має зламати нагадування про сон: її помилка лише пишеться в лог.
+    const events = await this.events.dispatch().catch(() => ({ sent: 0, nextReminderAt: null }));
     await this.retention.pruneIfDue();
-    // Worker рідше перевіряє розклад, коли API сам повідомляє про зміни сну.
-    return { ...result, schedulerLinked: isSleepReminderSchedulerLinked() };
+    // Worker прокидається до найближчого нагадування — про сон чи про подію.
+    const nextReminderAt = [sleep.nextReminderAt, events.nextReminderAt]
+      .filter((value): value is string => value !== null)
+      .sort()[0] ?? null;
+    return {
+      sent: sleep.sent + events.sent,
+      nextReminderAt,
+      // Worker рідше перевіряє розклад, коли API сам повідомляє про зміни.
+      schedulerLinked: isSleepReminderSchedulerLinked(),
+    };
   }
 }

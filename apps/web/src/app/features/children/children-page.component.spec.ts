@@ -160,4 +160,29 @@ describe('ChildrenPage', () => {
     expect(host.querySelector('.list-card')).toBeTruthy();
     expect(host.querySelector('.record-audit')).toBeNull();
   });
+
+  it('closes a task with one tap on its check button', async () => {
+    const update = vi.fn(() => of({}));
+    const task = { id: 't1', title: 'Басейн', status: 'TODO', priority: 2, dueAt: null, notes: null };
+    TestBed.configureTestingModule({ imports: [ChildrenPage], providers: [provideRouter([])] });
+    TestBed.overrideComponent(ChildrenPage, {
+      set: {
+        providers: [{
+          provide: ChildrenService,
+          useValue: {
+            update,
+            tasks: { hasValue: () => true, isLoading: () => false, error: () => undefined, value: () => [task], reload: vi.fn() },
+          },
+        }],
+      },
+    });
+    const fixture = TestBed.createComponent(ChildrenPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const check = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.task-check')!;
+    expect(check.getAttribute('aria-label')).toBe('Позначити виконаною: Басейн');
+    check.click();
+    expect(update).toHaveBeenCalledWith('t1', { status: 'DONE' });
+  });
 });

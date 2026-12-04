@@ -8,7 +8,8 @@
 .contact-links a {
   display: inline-flex;
   align-items: center;
-  padding: .3125rem .75rem;
+  min-height: 2.75rem;
+  padding: 0 .875rem;
   border-radius: .625rem;
   background: var(--paper);
   border: .0625rem solid var(--line);
