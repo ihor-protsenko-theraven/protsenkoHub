@@ -3,9 +3,7 @@
   display: grid;
   place-items: center;
   padding: 1.5rem 1rem;
-  background:
-    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--warm) 80%, transparent) 0%, transparent 45%),
-    var(--paper);
+  background: var(--paper);
 }
 
 .invite-card {

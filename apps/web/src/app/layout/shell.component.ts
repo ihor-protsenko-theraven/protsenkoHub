@@ -28,6 +28,9 @@ export class ShellComponent {
     { path: '/app/contacts', label: 'Контакти', icon: 'contacts' },
     { path: '/app/family', label: 'Родина', icon: 'family' },
   ];
-  readonly primaryNav = this.nav.slice(0, 5);
-  readonly secondaryNav = this.nav.slice(5);
+  /** Нижня панель на телефоні: «Сон» — найчастіша дія, тому стоїть у центрі. */
+  private readonly mobilePaths = ['/app/home', '/app/calendar', '/app/sleep', '/app/shopping'];
+  readonly primaryNav = this.mobilePaths.map((path) => this.nav.find((item) => item.path === path)!);
+  readonly secondaryNav = this.nav.filter((item) => !this.mobilePaths.includes(item.path));
+  readonly sleepPath = '/app/sleep';
 }
