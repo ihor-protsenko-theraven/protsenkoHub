@@ -1,14 +1,21 @@
-// Одноразово переносить контакти й задачі зі старої бази (Vercel) у нинішню родину (Render).
+// Одноразово переносить контакти, задачі, покупки й вимірювання зі старої бази (Vercel)
+// у нинішню родину (Render).
 //
 //   OLD_DATABASE_URL="…стара…" DATABASE_URL="…нова…" node scripts/import-legacy-data.js --email you@example.com
 //   …той самий рядок з --apply, коли список вас влаштовує.
 //
 // Без --apply скрипт лише показує, що перенесе. Повторний запуск не дублює записи:
-// однакові id, контакти з тією самою назвою й номером і задачі з тією самою назвою й терміном пропускаються.
+// однакові id, контакти з тією самою назвою й номером, задачі з тією самою назвою й терміном,
+// покупки з тією самою назвою в тому самому списку й вимірювання на той самий момент пропускаються.
 
 const { createRequire } = require('node:module');
 const path = require('node:path');
-const { buildImportPlan, mapUsersByEmail } = require('./legacy-import-plan');
+const {
+  buildImportPlan,
+  buildMeasurementPlan,
+  buildShoppingPlan,
+  mapUsersByEmail,
+} = require('./legacy-import-plan');
 
 const requireFromApi = createRequire(path.join(__dirname, '../apps/api/package.json'));
 const { PrismaClient } = requireFromApi('@prisma/client');
@@ -45,13 +52,17 @@ function client(url) {
 /** Родини акаунта з цим email; активна (та, яку показує застосунок) — першою. */
 async function householdOf(db, email, { withActive = true } = {}) {
   // У старій схемі ще немає "activeHouseholdId": там беремо родини в порядку вступу.
+  // У старій базі беремо родину, де найбільше даних: тестові й порожні родини йдуть останніми.
   const active = withActive ? '(h."id" = u."activeHouseholdId")' : 'false';
+  const order = withActive
+    ? 'm."createdAt" ASC'
+    : '(SELECT count(*) FROM "Contact" c WHERE c."householdId" = h."id") + (SELECT count(*) FROM "SolomiyaTask" t WHERE t."householdId" = h."id") DESC, m."createdAt" ASC';
   const rows = await db.$queryRawUnsafe(
     `SELECT h."id", h."name", ${active} AS "active" FROM "Household" h
        JOIN "Membership" m ON m."householdId" = h."id"
        JOIN "User" u ON u."id" = m."userId"
       WHERE lower(u."email") = $1
-      ORDER BY m."createdAt" ASC`,
+      ORDER BY ${order}`,
     email,
   );
   return rows;
@@ -70,7 +81,24 @@ async function readSource(db, householdId) {
   const contacts = await db.$queryRawUnsafe('SELECT * FROM "Contact" WHERE "householdId" = $1 ORDER BY "createdAt"', householdId);
   const tasks = await db.$queryRawUnsafe('SELECT * FROM "SolomiyaTask" WHERE "householdId" = $1 ORDER BY "createdAt"', householdId);
   const users = await db.$queryRawUnsafe('SELECT "id", "email" FROM "User"');
-  return { contacts, tasks, users };
+  const lists = await optionalRows(db, 'SELECT * FROM "ShoppingList" WHERE "householdId" = $1 ORDER BY "createdAt"', householdId);
+  const items = await optionalRows(db,
+    'SELECT i.* FROM "ShoppingItem" i JOIN "ShoppingList" l ON l."id" = i."listId" WHERE l."householdId" = $1 ORDER BY i."createdAt"',
+    householdId);
+  const [child] = await optionalRows(db, 'SELECT * FROM "ChildProfile" WHERE "householdId" = $1', householdId);
+  const measurements = await optionalRows(db,
+    'SELECT * FROM "ChildMeasurement" WHERE "householdId" = $1 ORDER BY "measuredAt"', householdId);
+  return { contacts, tasks, users, lists, items, child: child ?? null, measurements };
+}
+
+/** Таблиці, якої ще не було у старій схемі, вважаємо порожньою. */
+async function optionalRows(db, query, ...params) {
+  try {
+    return await db.$queryRawUnsafe(query, ...params);
+  } catch (error) {
+    if (String(error?.message ?? error).includes('42P01')) return [];
+    throw error;
+  }
 }
 
 async function main() {
@@ -94,7 +122,7 @@ async function main() {
     const sourceHouseholds = await householdOf(source, args.sourceEmail, { withActive: false });
     if (!sourceHouseholds.length) throw new Error(`У старій базі немає родини для ${args.sourceEmail}.`);
     if (sourceHouseholds.length > 1) {
-      console.log(`У старій базі ${args.sourceEmail} має ${sourceHouseholds.length} родини, беремо першу: ${sourceHouseholds[0].name}.`);
+      console.log(`У старій базі ${args.sourceEmail} має ${sourceHouseholds.length} родини, беремо ту, де найбільше записів: «${sourceHouseholds[0].name}».`);
     }
     const targetHouseholds = await householdOf(target, args.email);
     if (!targetHouseholds.length) throw new Error(`У новій базі немає родини для ${args.email}. Увійдіть у застосунок цим email.`);
@@ -137,7 +165,42 @@ async function main() {
     console.log(`Задачі: перенесемо ${plan.tasks.length}, вже є ${plan.skippedTasks.length}.`);
     for (const task of plan.tasks) console.log(`  + ${task.title} [${task.status}]`);
 
-    if (!plan.contacts.length && !plan.tasks.length && !misplacedIds.size) {
+    const userIdByOldId = mapUsersByEmail(old.users, targetUsers);
+    const targetLists = await target.shoppingList.findMany({ where: { householdId: to.id }, select: { id: true, name: true, isDefault: true } });
+    const shopping = buildShoppingPlan({
+      source: { lists: old.lists, items: old.items },
+      target: {
+        lists: targetLists,
+        items: await target.shoppingItem.findMany({ where: { listId: { in: targetLists.map((list) => list.id) } }, select: { id: true, listId: true, name: true } }),
+      },
+      householdId: to.id,
+      userIdByOldId,
+    });
+    const openItems = shopping.items.filter((item) => !item.isChecked).length;
+    console.log(`Покупки: нових списків ${shopping.lists.length}, об'єднаємо з наявними ${shopping.mergedLists}; позицій перенесемо ${shopping.items.length} (некуплених ${openItems}), вже є ${shopping.skippedItems.length}.`);
+    for (const list of shopping.lists) console.log(`  + список «${list.name}»`);
+
+    const targetChild = await target.childProfile.findUnique({ where: { householdId: to.id }, select: { id: true } });
+    const growth = buildMeasurementPlan({
+      source: { child: old.child, measurements: old.measurements },
+      target: {
+        child: targetChild,
+        measurements: targetChild
+          ? await target.childMeasurement.findMany({ where: { childId: targetChild.id }, select: { id: true, measuredAt: true } })
+          : [],
+      },
+      householdId: to.id,
+      userIdByOldId,
+    });
+    if (growth.child) console.log(`Профіль дитини: створимо «${growth.child.name}» (у новій родині його ще немає).`);
+    console.log(`Вимірювання: перенесемо ${growth.measurements.length}, вже є ${growth.skippedMeasurements.length}.`);
+    for (const row of growth.measurements) {
+      console.log(`  + ${new Date(row.measuredAt).toISOString().slice(0, 10)}: ${row.weightKg ?? '—'} кг, ${row.heightCm ?? '—'} см, голова ${row.headCircumferenceCm ?? '—'} см`);
+    }
+
+    const nothingNew = !plan.contacts.length && !plan.tasks.length && !shopping.lists.length &&
+      !shopping.items.length && !growth.child && !growth.measurements.length;
+    if (nothingNew && !misplacedIds.size) {
       console.log('\nПереносити нічого.');
       return;
     }
@@ -150,9 +213,16 @@ async function main() {
       target.solomiyaTask.updateMany({ where: { id: { in: misplaced.tasks.map((row) => row.id) } }, data: { householdId: to.id } }),
       target.contact.createMany({ data: plan.contacts, skipDuplicates: true }),
       target.solomiyaTask.createMany({ data: plan.tasks, skipDuplicates: true }),
+      // Порядок важливий: спершу списки й профіль дитини, потім позиції й вимірювання, що на них посилаються.
+      target.shoppingList.createMany({ data: shopping.lists, skipDuplicates: true }),
+      target.shoppingItem.createMany({ data: shopping.items, skipDuplicates: true }),
+      ...(growth.child ? [target.childProfile.create({ data: growth.child })] : []),
+      target.childMeasurement.createMany({ data: growth.measurements, skipDuplicates: true }),
     ]);
     if (misplacedIds.size) console.log(`Переміщено в «${to.name}»: ${misplacedIds.size}.`);
-    console.log(`\nГотово: записано ${count(plan.contacts.length, ['контакт', 'контакти', 'контактів'])} і ${count(plan.tasks.length, ['задачу', 'задачі', 'задач'])}.`);
+    console.log(`\nГотово: записано ${count(plan.contacts.length, ['контакт', 'контакти', 'контактів'])}, ${count(plan.tasks.length, ['задачу', 'задачі', 'задач'])}, ` +
+      `${count(shopping.items.length, ['покупку', 'покупки', 'покупок'])} у ${count(shopping.lists.length, ['новому списку', 'нових списках', 'нових списках'])}, ` +
+      `${count(growth.measurements.length, ['вимірювання', 'вимірювання', 'вимірювань'])}.`);
   } finally {
     await Promise.all([source.$disconnect(), target.$disconnect()]);
   }
