@@ -37,19 +37,20 @@
   border: .0625rem solid var(--line);
   padding: .25rem;
   border-radius: .75rem;
-  overflow-x: auto;
 }
 .filter-button {
   border: 0;
   background: transparent;
-  padding: .375rem .75rem;
+  flex: 1;
+  min-height: 2.75rem;
+  padding: 0 .75rem;
   border-radius: .5rem;
-  font-size: .82rem;
+  font-size: .88rem;
   font-weight: 700;
   color: var(--muted);
   white-space: nowrap;
   transition: background-color .16s ease, color .16s ease;
-  &.is-active { background: var(--surface); color: var(--forest-dark); box-shadow: 0 .0625rem .125rem #342b3c0a; }
+  &.is-active { background: var(--surface); color: var(--forest-dark); }
 }
 
 .measurements-list { display: grid; gap: .875rem; }

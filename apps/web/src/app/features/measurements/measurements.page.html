@@ -12,14 +12,7 @@
         </p>
       }
     </div>
-    <div class="page-actions">
-      <a class="button button--secondary" routerLink="/app/children">Задачі</a>
-      <a class="button button--secondary" routerLink="/app/sleep">Сон</a>
-      <a class="button button--secondary" routerLink="/app/feeding">Прикорм</a>
-      <button class="button button--primary" type="button" (click)="createNew()">
-        + Додати запис
-      </button>
-    </div>
+    <button class="button button--primary" type="button" (click)="createNew()">Додати запис</button>
   </header>
 
   @if (notice()) {

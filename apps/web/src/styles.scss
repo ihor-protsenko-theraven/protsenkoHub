@@ -621,9 +621,23 @@ a {
 
 .fold summary,
 .fold-panel summary {
+  /* Без display: flex, щоб лишився стандартний трикутник розкриття; висота дотику 44px. */
+  padding-block: .625rem;
+  line-height: 1.5;
   cursor: pointer;
   font-weight: 700;
   color: var(--forest-dark);
+}
+
+/* Невелике посилання-«таблетка» з дотиковою зоною 44px навколо. */
+.hit-area {
+  position: relative;
+}
+
+.hit-area::after {
+  content: '';
+  position: absolute;
+  inset: -.5rem -.25rem;
 }
 
 .fold .field,
@@ -687,6 +701,7 @@ a {
 
 @media (max-width: 43.75rem) {
   .page-header {
+    flex-wrap: wrap;
     align-items: center;
     margin-bottom: 1.125rem;
   }

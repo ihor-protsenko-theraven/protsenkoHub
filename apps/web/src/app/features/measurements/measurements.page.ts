@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
 import { Loader } from '../../shared/loader.component';
 import {
   MEASUREMENT_FILTERS,
@@ -32,7 +31,7 @@ import {
 
 @Component({
   selector: 'app-measurements-page',
-  imports: [DatePipe, FormField, Loader, RouterLink],
+  imports: [DatePipe, FormField, Loader],
   providers: [MeasurementsService],
   templateUrl: './measurements.page.html',
   styleUrl: './measurements.page.scss',

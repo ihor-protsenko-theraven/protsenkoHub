@@ -1,10 +1,10 @@
 import { MeasurementFormModel } from './measurements.model';
 
 export const MEASUREMENT_FILTERS = [
-  { value: 'ALL', label: 'Усі показники' },
-  { value: 'weight', label: 'Лише вага' },
-  { value: 'height', label: 'Лише зріст' },
-  { value: 'head', label: 'Лише голова' },
+  { value: 'ALL', label: 'Усі' },
+  { value: 'weight', label: 'Вага' },
+  { value: 'height', label: 'Зріст' },
+  { value: 'head', label: 'Голова' },
 ] as const;
 
 export type MeasurementFilter = (typeof MEASUREMENT_FILTERS)[number]['value'];

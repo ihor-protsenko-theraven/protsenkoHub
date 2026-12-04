@@ -20,7 +20,7 @@
   .app-shell { display: block; }
   .sidebar { display: none; }
   .workspace-header { min-height: 3.5rem; padding: .5rem .75rem; gap: .375rem; }
-  .workspace-header__brand { display: flex; align-items: center; gap: .375rem; flex-shrink: 0; font: 700 .88rem var(--font-display); color: var(--forest-dark); text-decoration: none; }
+  .workspace-header__brand { display: flex; align-items: center; min-height: 2.75rem; gap: .375rem; font: 700 .88rem var(--font-display); color: var(--forest-dark); text-decoration: none; }
   .workspace-header__brand img { width: 1.75rem; height: 1.75rem; }
   .workspace-header__date { font-size: .78rem; }
   .workspace-main { padding: 1.25rem 1rem calc(6.5rem + env(safe-area-inset-bottom)); }
