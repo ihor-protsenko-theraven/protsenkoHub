@@ -65,7 +65,7 @@ describe('SleepPage', () => {
     const error = signal<Error | undefined>(new Error('Request failed'));
     const reload = vi.fn();
 
-    TestBed.configureTestingModule({ imports: [SleepPage], providers: sleepOutboxTestProviders() });
+    TestBed.configureTestingModule({ imports: [SleepPage], providers: [provideRouter([]), ...sleepOutboxTestProviders()] });
     TestBed.overrideComponent(SleepPage, {
       set: {
         providers: [

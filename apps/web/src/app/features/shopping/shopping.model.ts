@@ -49,3 +49,10 @@ export interface ShoppingFilterForm {
 export interface ShoppingQuickForm {
   readonly name: string;
 }
+
+/** Результат розбору рядка швидкого додавання. */
+export interface QuickShoppingItem {
+  name: string;
+  qty: number;
+  unit: string | null;
+}

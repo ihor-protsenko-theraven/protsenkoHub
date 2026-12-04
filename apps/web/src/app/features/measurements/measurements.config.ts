@@ -19,3 +19,9 @@ export const createEmptyMeasurementForm = (): MeasurementFormModel => {
     notes: '',
   };
 };
+
+/** Підказки в порожніх полях: приклад, а після першого запису — останнє значення. */
+export const MEASUREMENT_PLACEHOLDERS = {
+  examples: { weight: 'наприклад, 8.45', height: 'наприклад, 71.0', head: 'наприклад, 43.5' },
+  lastPrefix: 'минулого разу',
+} as const;

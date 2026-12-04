@@ -4,8 +4,16 @@
     <a class="button button--secondary" routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a>
   </header>
 
+  <app-home-child-setup />
+
   <app-home-sleep-card />
 
+  @if (nightFocus()) {
+    <p class="home-night">
+      <span>Нічний режим: решта екрана прихована, поки дитина спить.</span>
+      <button class="button button--quiet" type="button" (click)="showAll.set(true)">Показати все</button>
+    </p>
+  } @else {
   <nav class="overview-strip" aria-label="Огляд">
     <a class="panel overview-tile" routerLink="/app/calendar">
       <span class="overview-tile__value">{{ eventCount() }}</span>
@@ -98,7 +106,7 @@
         <span class="sr-only">Назва покупки</span>
         <input
           type="text"
-          placeholder="Швидко додати: молоко, хліб, підгузки…"
+          placeholder="Швидко додати: молоко 2л, яйця 10…"
           [value]="quickItemName()"
           (input)="setQuickItemName($event)" />
       </label>
@@ -147,4 +155,5 @@
       <p class="home-shopping__empty">Усе зі списку вже куплено. Додайте нову покупку вище або відкрийте списки.</p>
     }
   </section>
+  }
 </section>

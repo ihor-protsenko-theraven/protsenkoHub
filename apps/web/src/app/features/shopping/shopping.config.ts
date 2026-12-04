@@ -9,3 +9,22 @@ export function isWithinHistory(dateString: string | undefined, now: number = Da
   if (Number.isNaN(timestamp)) return true;
   return now - timestamp <= SHOPPING_CONFIG.historyDays * SHOPPING_CONFIG.dayMs;
 }
+
+/** Одиниці, які розпізнає швидке додавання: як люди пишуть → як зберігаємо. */
+export const SHOPPING_QUICK_UNITS: Readonly<Record<string, string>> = {
+  'шт': 'шт',
+  'л': 'л',
+  'мл': 'мл',
+  'кг': 'кг',
+  'г': 'г',
+  'гр': 'г',
+  'уп': 'уп',
+  'упак': 'уп',
+  'пач': 'пач',
+  'пачка': 'пач',
+  'пачки': 'пач',
+  'пачок': 'пач',
+};
+
+/** Більша кількість у швидкому рядку — скоріше частина назви (наприклад, «Сік 1000»). */
+export const SHOPPING_QUICK_MAX_QTY = 100;

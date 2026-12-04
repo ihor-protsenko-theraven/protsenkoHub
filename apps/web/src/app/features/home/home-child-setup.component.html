@@ -1,0 +1,18 @@
+@if (visible()) {
+  <section class="panel child-setup" aria-labelledby="child-setup-title">
+    <h2 id="child-setup-title">Розкажіть про дитину</h2>
+    <p>Один раз — і план сну, прикорм та поради щодо одягу рахуватимуться від її віку.</p>
+    <form class="child-setup__form" (submit)="$event.preventDefault(); save()">
+      <label class="field">
+        <span>Ім’я</span>
+        <input autocomplete="off" [formField]="childForm.name">
+      </label>
+      <label class="field">
+        <span>Дата народження</span>
+        <input type="date" [max]="today" [formField]="childForm.birthDate">
+      </label>
+      <button class="button button--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Зберігаємо…' : 'Зберегти' }}</button>
+    </form>
+    @if (error()) { <p class="message message--error" role="alert">{{ error() }}</p> }
+  </section>
+}

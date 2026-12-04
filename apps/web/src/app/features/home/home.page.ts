@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize, map, timer } from 'rxjs';
@@ -8,12 +8,15 @@ import { Loader } from '../../shared/loader.component';
 import type { HomeShoppingItem } from './home.model';
 import { HOME_CLOCK_REFRESH_MS, HOME_SHOPPING_PREVIEW_LIMIT } from './home.config';
 import { HomeService } from './home.service';
+import { SleepOutboxService } from '../sleep/sleep-outbox.service';
+import { applySleepOutbox } from '../sleep/sleep-outbox.util';
 import { HomeFeedingCard } from './home-feeding-card.component';
 import { HomeSleepCard } from './home-sleep-card.component';
+import { HomeChildSetup } from './home-child-setup.component';
 
 @Component({
   selector: 'app-home-page',
-  imports: [DatePipe, RouterLink, HomeFeedingCard, HomeSleepCard, Loader],
+  imports: [DatePipe, RouterLink, HomeChildSetup, HomeFeedingCard, HomeSleepCard, Loader],
   providers: [HomeService],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
@@ -24,7 +27,26 @@ export class HomePage {
   private readonly home = inject(HomeService);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly outbox = inject(SleepOutboxService);
   readonly snapshot = this.home.snapshot;
+  /** Активний сон з урахуванням натискань, які ще їдуть на сервер. */
+  private readonly activeSleep = computed(() => this.snapshot.hasValue()
+    ? applySleepOutbox(this.snapshot.value().sleep, this.outbox.actions(), this.auth.user()?.displayName ?? null).active
+    : null);
+  private readonly activeSleepId = computed(() => this.activeSleep()?.id ?? null);
+  /**
+   * Кожна нова ніч знову відкривається у спокійному режимі. Залежить лише від id сну,
+   * тож оновлення даних не ховає знову те, що батьки вже розгорнули.
+   */
+  readonly showAll = linkedSignal<string | null, boolean>({
+    source: this.activeSleepId,
+    computation: (id) => id === null,
+  });
+  /**
+   * Нічний режим: поки триває нічний сон, головна показує лише картку сну,
+   * щоб о третій ночі не гортати покупки й події.
+   */
+  readonly nightFocus = computed(() => this.activeSleep()?.kind === 'NIGHT' && !this.showAll());
   readonly quickItemName = signal('');
   readonly shoppingBusy = signal(false);
   readonly togglingItemId = signal<string | null>(null);

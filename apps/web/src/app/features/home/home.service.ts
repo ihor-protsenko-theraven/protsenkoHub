@@ -6,6 +6,8 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import type { FeedingRecord } from '../feeding/feeding.model';
 import type { ShoppingItem } from '../shopping/shopping.model';
+import { parseQuickShoppingItem } from '../shopping/shopping-quick-add.util';
+import type { ChildProfileForm } from '../family/family.model';
 import { HomeShoppingItem, HomeSnapshot } from './home.model';
 
 @Injectable()
@@ -20,6 +22,13 @@ export class HomeService {
     params: { preview: '1' },
   }) : undefined);
 
+  /** Профіль дитини потрібен сну, прикорму й одягу: зберігаємо його один раз з головної. */
+  saveChild(payload: ChildProfileForm) {
+    return this.api
+      .put<{ id: string }>('/auth/family/child', payload)
+      .pipe(tap(() => this.snapshot.reload()));
+  }
+
   markFoodIntroduced(foodItemId: string) {
     return this.api
       .put<FeedingRecord>(`/feeding/records/${foodItemId}`, {
@@ -28,9 +37,11 @@ export class HomeService {
       .pipe(tap(() => this.snapshot.reload()));
   }
 
-  addShoppingItem(name: string) {
+  /** Швидке додавання розуміє кількість і одиницю: «молоко 2л», «яйця 10». */
+  addShoppingItem(text: string) {
+    const { name, qty, unit } = parseQuickShoppingItem(text);
     return this.api
-      .post<ShoppingItem>('/shopping/items', { name, qty: 1 })
+      .post<ShoppingItem>('/shopping/items', { name, qty, ...(unit ? { unit } : {}) })
       .pipe(
         tap((created) => {
           if (this.snapshot.hasValue() && this.snapshot.value().shoppingOpenCount !== undefined) {

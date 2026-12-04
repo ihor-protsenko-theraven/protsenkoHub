@@ -5,9 +5,6 @@
   border: .0625rem solid var(--line);
   border-radius: var(--radius-lg);
   padding: 1.125rem 1.25rem;
-  box-shadow: var(--shadow-sm);
-  transition: border-color .16s ease, box-shadow .16s ease;
-  &:hover { border-color: var(--warm-strong); box-shadow: var(--shadow); }
 }
 
 .metric-card {
@@ -84,3 +81,12 @@
 .button--small { height: 2.25rem !important; min-height: 2.25rem !important; padding: 0 .75rem !important; font-size: .82rem !important; }
 .button--danger-quiet { color: var(--danger) !important; &:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 10%, transparent) !important; } }
 .delete-prompt { font-size: .85rem; font-weight: 700; color: var(--danger); margin-right: .25rem; }
+
+/* На телефоні три показники — одним рядком, а не трьома екранами карток. */
+@media (max-width: 43.75rem) {
+  .metrics-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+  .metrics-summary .metric-card { padding: .75rem; gap: .25rem; }
+  .metric-card__value { font-size: 1.25rem; }
+  .metric-card__label, .metric-card__date { font-size: .74rem; }
+  .metric-card__delta { font-size: .7rem; padding: .0625rem .375rem; }
+}

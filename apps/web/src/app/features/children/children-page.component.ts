@@ -134,13 +134,18 @@ export class ChildrenPage {
     this.model.update((current) => ({ ...current, priority }));
   }
 
+  /** Один дотик закриває задачу або повертає її в роботу; «У процесі» лишається у формі. */
+  toggleDone(task: TaskItem): void {
+    this.changeStatus(task, task.status === 'DONE' ? 'TODO' : 'DONE');
+  }
+
   changeStatus(task: TaskItem, status: TaskStatus): void {
     if (status === task.status) return;
     this.busy.set(true);
     this.data.update(task.id, { status }).subscribe({
       next: () => {
         this.busy.set(false);
-        this.notice.set(status === 'DONE' ? 'Задачу завершено.' : 'Статус оновлено.');
+        this.notice.set(status === 'DONE' ? 'Задачу виконано.' : 'Задачу повернуто в роботу.');
       },
       error: () => {
         this.busy.set(false);

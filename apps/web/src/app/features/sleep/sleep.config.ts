@@ -12,4 +12,6 @@ export const SLEEP_UI = {
   historyDays: 21,
   defaultEditLookbackMs: 60 * 60_000,
   napChoices: [2, 3, 4],
+  /** Швидкі дії з іконки застосунку: /app/sleep?action=start|stop. */
+  shortcutParam: 'action',
 } as const;

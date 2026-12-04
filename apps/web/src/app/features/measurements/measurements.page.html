@@ -71,7 +71,7 @@
             <input
               type="text"
               inputmode="decimal"
-              placeholder="наприклад, 8.45"
+              [placeholder]="placeholders().weight"
               [formField]="measurementForm.weightKg"
             >
           </label>
@@ -81,7 +81,7 @@
             <input
               type="text"
               inputmode="decimal"
-              placeholder="наприклад, 71.0"
+              [placeholder]="placeholders().height"
               [formField]="measurementForm.heightCm"
             >
           </label>
@@ -91,7 +91,7 @@
             <input
               type="text"
               inputmode="decimal"
-              placeholder="наприклад, 43.5"
+              [placeholder]="placeholders().head"
               [formField]="measurementForm.headCircumferenceCm"
             >
           </label>

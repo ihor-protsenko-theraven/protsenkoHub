@@ -28,6 +28,7 @@ import {
 import { ShoppingService } from './shopping.service';
 import { isWithinHistory } from './shopping.config';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import { parseQuickShoppingItem } from './shopping-quick-add.util';
 
 
 const emptyForm = (): ShoppingItemForm => ({ name: '', qty: 1, unit: '', category: '' });
@@ -179,11 +180,12 @@ export class ShoppingPage {
   }
 
   quickAdd(): void {
-    const name = this.quickModel().name.trim();
-    if (!name || this.busy()) return;
+    const text = this.quickModel().name.trim();
+    if (!text || this.busy()) return;
+    const { name, qty, unit } = parseQuickShoppingItem(text);
     this.busy.set(true);
     this.send(
-      this.data.create({ name, qty: 1 }),
+      this.data.create({ name, qty, ...(unit ? { unit } : {}) }),
       () => {
         this.busy.set(false);
         this.quickModel.set({ name: '' });
