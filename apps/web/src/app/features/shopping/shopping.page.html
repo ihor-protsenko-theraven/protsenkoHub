@@ -1,7 +1,19 @@
 <section class="page shopping" aria-labelledby="page-title">
   <header class="page-header shopping-header">
     <div><h1 id="page-title">Покупки</h1></div>
+    @if (!storeMode()) {
+      <button class="button button--secondary" type="button" (click)="storeMode.set(true)">У магазині</button>
+    }
   </header>
+
+  @if (storeMode()) {
+    <app-shopping-store-mode
+      [lists]="availableLists()"
+      [items]="availableItems()"
+      [pendingIds]="pendingIds()"
+      (toggle)="toggle($event)"
+      (done)="storeMode.set(false)" />
+  } @else {
 
   <div class="shopping-add">
     <form class="panel quick-add" (submit)="$event.preventDefault(); quickAdd()">
@@ -172,4 +184,5 @@
       </div>
     </li>
   </ng-template>
+  }
 </section>

@@ -54,7 +54,12 @@ export class SwipeDirective {
       }
       if (Math.abs(dx) < SWIPE.startPx) return;
       this.active = true;
-      this.host.setPointerCapture?.(event.pointerId);
+      try {
+        // Палець може вийти за межі рядка: тримаємо жест за ним. Якщо вказівник уже зник — не страшно.
+        this.host.setPointerCapture?.(event.pointerId);
+      } catch {
+        // Без захоплення жест працює, поки палець над рядком.
+      }
     }
     this.dx = dx;
     this.host.style.transition = 'none';

@@ -31,6 +31,7 @@ import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { parseQuickShoppingItem } from './shopping-quick-add.util';
 import { PendingRemoval } from '../../shared/pending-removal';
 import { SwipeDirective } from '../../shared/swipe.directive';
+import { ShoppingStoreMode } from './shopping-store-mode.component';
 
 
 const emptyForm = (): ShoppingItemForm => ({ name: '', qty: 1, unit: '', category: '' });
@@ -44,7 +45,7 @@ function statusOf(error: unknown): number | undefined {
 
 @Component({
   selector: 'app-shopping-page',
-  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet, SwipeDirective],
+  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet, SwipeDirective, ShoppingStoreMode],
   providers: [ShoppingService],
   templateUrl: './shopping.page.html',
   styleUrl: './shopping.page.scss',
@@ -153,6 +154,8 @@ export class ShoppingPage {
   readonly editingId = signal<string | null>(null);
   readonly expandedId = signal<string | null>(null);
   readonly pendingIds = signal<ReadonlySet<string>>(new Set());
+  /** Режим «У магазині»: великі рядки, один список, екран не гасне. */
+  readonly storeMode = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
 

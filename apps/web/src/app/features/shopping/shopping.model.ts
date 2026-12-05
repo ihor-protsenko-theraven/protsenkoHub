@@ -56,3 +56,11 @@ export interface QuickShoppingItem {
   qty: number;
   unit: string | null;
 }
+
+/** Список у режимі «У магазині»: окремі покупки теж показуються як список. */
+export interface StoreList {
+  readonly id: string;
+  readonly name: string;
+  readonly items: readonly ShoppingItem[];
+  readonly open: number;
+}
