@@ -1,6 +1,6 @@
 export interface ToastMessage {
   id: number;
   text: string;
-  kind: 'error' | 'success';
+  kind: 'error' | 'success' | 'undo';
   role: 'alert' | 'status';
 }

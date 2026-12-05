@@ -370,13 +370,6 @@
           }
         </div>
         <div class="list-card__actions">
-          @if (deletingId() === session.id) {
-            <div class="confirm">
-              <span>Видалити?</span>
-              <button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(session.id)">Так</button>
-              <button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button>
-            </div>
-          } @else {
             @if (continuableSession()?.id === session.id) {
               <button class="button button--primary" type="button" [disabled]="busy()" (click)="continueSaved()">Продовжити сон</button>
             }
@@ -384,8 +377,7 @@
               <button class="button button--quiet" type="button" (click)="openSavedPause(session)">Додати паузу</button>
             }
             <button class="button button--secondary" type="button" (click)="edit(session)">Змінити</button>
-            <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити сон від ' + (session.startedAt | sleepTime:sleep.timeZone:'dateTime')" (click)="deletingId.set(session.id)">Видалити</button>
-          }
+            <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити сон від ' + (session.startedAt | sleepTime:sleep.timeZone:'dateTime')" (click)="remove(session.id)">Видалити</button>
         </div>
       </article>
     </ng-template>

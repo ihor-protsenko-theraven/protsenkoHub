@@ -1,3 +1,4 @@
+import { ToastService } from '../../core/toast/toast.service';
 import {TestBed} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
 import {of} from 'rxjs';
@@ -9,7 +10,7 @@ describe('ChildrenPage', () => {
     const reload = vi.fn();
     TestBed.configureTestingModule({
       imports: [ChildrenPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), ToastService],
     });
     TestBed.overrideComponent(ChildrenPage, {
       set: {
@@ -45,7 +46,7 @@ describe('ChildrenPage', () => {
   it('names the section Діти and chooses a labeled priority while creating a task', async () => {
     TestBed.configureTestingModule({
       imports: [ChildrenPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), ToastService],
     });
     TestBed.overrideComponent(ChildrenPage, {
       set: {
@@ -98,7 +99,7 @@ describe('ChildrenPage', () => {
   it('shows a search action when only completed tasks exist', async () => {
     TestBed.configureTestingModule({
       imports: [ChildrenPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), ToastService],
     });
     TestBed.overrideComponent(ChildrenPage, {
       set: {
@@ -133,7 +134,7 @@ describe('ChildrenPage', () => {
   it('omits the audit row when a task has no author names', async () => {
     TestBed.configureTestingModule({
       imports: [ChildrenPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), ToastService],
     });
     TestBed.overrideComponent(ChildrenPage, {
       set: {
@@ -164,7 +165,7 @@ describe('ChildrenPage', () => {
   it('closes a task with one tap on its check button', async () => {
     const update = vi.fn(() => of({}));
     const task = { id: 't1', title: 'Басейн', status: 'TODO', priority: 2, dueAt: null, notes: null };
-    TestBed.configureTestingModule({ imports: [ChildrenPage], providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ imports: [ChildrenPage], providers: [provideRouter([]), ToastService] });
     TestBed.overrideComponent(ChildrenPage, {
       set: {
         providers: [{

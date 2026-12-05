@@ -3,6 +3,7 @@ import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@a
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ToastComponent } from './toast.component';
 import { ToastService } from './toast.service';
+import { TOAST_CONFIG } from './toast.config';
 import { apiErrorInterceptor, SILENT_API_ERROR } from './api-error.interceptor';
 
 describe('global toast messages', () => {
@@ -76,5 +77,27 @@ describe('global toast messages', () => {
     fixture.detectChanges();
     expect(client.messages()).toHaveLength(0);
     http.verify();
+  });
+
+  it('runs a removal after the undo window unless the person taps Скасувати', () => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [ToastService] });
+    const toasts = TestBed.inject(ToastService);
+    const commitKept = vi.fn();
+    const commitUndone = vi.fn();
+    const restore = vi.fn();
+
+    toasts.undo('Покупку видалено', commitKept);
+    toasts.undo('Задачу видалено', commitUndone, restore);
+    const undone = toasts.messages().find((message) => message.text === 'Задачу видалено')!;
+    expect(undone.kind).toBe('undo');
+
+    toasts.revert(undone.id);
+    vi.advanceTimersByTime(TOAST_CONFIG.undoMs);
+    expect(commitKept).toHaveBeenCalledOnce();
+    expect(commitUndone).not.toHaveBeenCalled();
+    expect(restore).toHaveBeenCalledOnce();
+    expect(toasts.messages()).toEqual([]);
+    vi.useRealTimers();
   });
 });

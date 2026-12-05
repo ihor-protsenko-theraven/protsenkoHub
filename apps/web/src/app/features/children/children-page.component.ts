@@ -15,6 +15,8 @@ import {
 } from './children.model';
 import { ChildrenService } from './children.service';
 import { normalizePriority, taskPriorityLabel } from './children.util';
+import { ToastService } from '../../core/toast/toast.service';
+import { PendingRemoval } from '../../shared/pending-removal';
 
 const emptyForm = (): TaskForm => ({ title: '', notes: '', dueAt: '', status: 'TODO', priority: 1 });
 
@@ -30,7 +32,10 @@ export class ChildrenPage {
   private readonly route = inject(ActivatedRoute);
   readonly data = inject(ChildrenService);
   readonly tasks = this.data.tasks;
-  readonly availableTasks = computed(() => this.tasks.hasValue() ? this.tasks.value() : []);
+  private readonly toasts = inject(ToastService);
+  /** Задачі, видалення яких ще можна скасувати, з екрана вже прибрані. */
+  readonly removal = new PendingRemoval();
+  readonly availableTasks = computed(() => this.removal.visible(this.tasks.hasValue() ? this.tasks.value() : []));
   readonly statuses = TASK_STATUSES;
   readonly openStatuses = TASK_STATUSES.filter((option) => option.value !== 'DONE');
   readonly priorities = TASK_PRIORITIES;
@@ -65,7 +70,6 @@ export class ChildrenPage {
   );
   readonly formOpen = signal(this.route.snapshot.queryParamMap.has('new'));
   readonly editingId = signal<string | null>(null);
-  readonly deletingId = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
@@ -81,7 +85,6 @@ export class ChildrenPage {
 
   edit(task: TaskItem): void {
     this.editingId.set(task.id);
-    this.deletingId.set(null);
     this.model.set({
       title: task.title,
       notes: task.notes ?? '',
@@ -96,7 +99,6 @@ export class ChildrenPage {
   cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
-    this.deletingId.set(null);
     this.error.set('');
   }
 
@@ -136,16 +138,22 @@ export class ChildrenPage {
 
   /** Один дотик закриває задачу або повертає її в роботу; «У процесі» лишається у формі. */
   toggleDone(task: TaskItem): void {
-    this.changeStatus(task, task.status === 'DONE' ? 'TODO' : 'DONE');
+    const previous = task.status;
+    const next = previous === 'DONE' ? 'TODO' : 'DONE';
+    this.changeStatus(task, next, () => {
+      // Закриття одним дотиком легко зробити випадково: даємо скасувати.
+      if (next === 'DONE') this.toasts.undo('Задачу виконано.', () => undefined, () => this.changeStatus({ ...task, status: next }, previous));
+    });
   }
 
-  changeStatus(task: TaskItem, status: TaskStatus): void {
+  changeStatus(task: TaskItem, status: TaskStatus, onDone?: () => void): void {
     if (status === task.status) return;
     this.busy.set(true);
     this.data.update(task.id, { status }).subscribe({
       next: () => {
         this.busy.set(false);
-        this.notice.set(status === 'DONE' ? 'Задачу виконано.' : 'Задачу повернуто в роботу.');
+        if (onDone) onDone();
+        else this.notice.set(status === 'DONE' ? 'Задачу виконано.' : 'Задачу повернуто в роботу.');
       },
       error: () => {
         this.busy.set(false);
@@ -154,19 +162,19 @@ export class ChildrenPage {
     });
   }
 
+  /** Видалення без «Так/Ні»: задача зникає одразу, сервер видаляє її, якщо не натиснули «Скасувати». */
   remove(id: string): void {
-    this.busy.set(true);
-    this.data.remove(id).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.deletingId.set(null);
-        if (this.editingId() === id) this.cancel();
-        this.notice.set('Задачу видалено.');
-      },
-      error: () => {
-        this.busy.set(false);
-        this.error.set('Не вдалося видалити задачу.');
-      },
-    });
+    if (this.editingId() === id) this.cancel();
+    this.removal.hide(id);
+    this.toasts.undo(
+      'Задачу видалено.',
+      () => this.data.remove(id).subscribe({
+        error: () => {
+          this.removal.show(id);
+          this.toasts.error('Задачу не видалено. Спробуйте ще раз.');
+        },
+      }),
+      () => this.removal.show(id),
+    );
   }
 }

@@ -7,6 +7,8 @@ import {describe, expect, it, vi} from 'vitest';
 import {MeasurementsPage} from './measurements.page';
 import {MeasurementsService} from './measurements.service';
 import {MeasurementsFeed} from './measurements.model';
+import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_CONFIG } from '../../core/toast/toast.config';
 
 registerLocaleData(localeUk);
 
@@ -71,7 +73,7 @@ describe('MeasurementsPage', () => {
 
     TestBed.configureTestingModule({
       imports: [MeasurementsPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), ToastService],
     });
 
     TestBed.overrideComponent(MeasurementsPage, {
@@ -176,15 +178,19 @@ describe('MeasurementsPage', () => {
     expect(component.error()).toContain('Вкажіть хоча б один показник');
   });
 
-  it('deletes measurement after confirmation', async () => {
+  it('hides a deleted measurement at once and removes it after the undo window', async () => {
+    vi.useFakeTimers();
     const {fixture} = setup();
     await fixture.whenStable();
     const component = fixture.componentInstance;
+    const before = component.rawMeasurements().length;
 
-    component.confirmDelete('meas-2');
-    expect(component.deletingId()).toBe('meas-2');
+    component.remove('meas-2');
+    expect(component.rawMeasurements().length).toBe(before - 1);
+    expect(removeSpy).not.toHaveBeenCalled();
 
-    component.deleteConfirmed('meas-2');
+    vi.advanceTimersByTime(TOAST_CONFIG.undoMs);
     expect(removeSpy).toHaveBeenCalledWith('meas-2');
+    vi.useRealTimers();
   });
 });

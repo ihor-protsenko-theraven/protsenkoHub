@@ -169,25 +169,6 @@
               </div>
 
               <div class="measurement-card__actions">
-                @if (deletingId() === item.id) {
-                  <span class="delete-prompt">Видалити?</span>
-                  <button
-                    class="button button--danger button--small"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="deleteConfirmed(item.id)"
-                  >
-                    Так
-                  </button>
-                  <button
-                    class="button button--secondary button--small"
-                    type="button"
-                    [disabled]="busy()"
-                    (click)="cancelDelete()"
-                  >
-                    Ні
-                  </button>
-                } @else {
                   <button
                     class="button button--quiet button--small"
                     type="button"
@@ -200,11 +181,10 @@
                     class="button button--quiet button--small button--danger-quiet"
                     type="button"
                     title="Видалити"
-                    (click)="confirmDelete(item.id)"
+                    (click)="remove(item.id)"
                   >
                     Видалити
                   </button>
-                }
               </div>
             </div>
 

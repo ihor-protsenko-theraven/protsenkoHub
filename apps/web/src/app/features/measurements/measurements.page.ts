@@ -29,6 +29,8 @@ import {
   formatWeight,
   formatWeightDelta,
 } from './measurements.util';
+import { PendingRemoval } from '../../shared/pending-removal';
+import { ToastService } from '../../core/toast/toast.service';
 
 @Component({
   selector: 'app-measurements-page',
@@ -47,7 +49,6 @@ export class MeasurementsPage {
 
   readonly formOpen = signal(false);
   readonly editingId = signal<string | null>(null);
-  readonly deletingId = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
@@ -64,7 +65,10 @@ export class MeasurementsPage {
   );
 
   readonly child = computed(() => this.feed().child);
-  readonly rawMeasurements = computed(() => this.feed().measurements);
+  private readonly toasts = inject(ToastService);
+  /** Записи, видалення яких ще можна скасувати, з екрана вже прибрані. */
+  readonly removal = new PendingRemoval();
+  readonly rawMeasurements = computed(() => this.removal.visible(this.feed().measurements));
 
   readonly enrichedMeasurements = computed(() =>
     enrichMeasurements(this.rawMeasurements(), this.child()?.birthDate),
@@ -234,26 +238,18 @@ export class MeasurementsPage {
     });
   }
 
-  confirmDelete(id: string): void {
-    this.deletingId.set(id);
-  }
-
-  cancelDelete(): void {
-    this.deletingId.set(null);
-  }
-
-  deleteConfirmed(id: string): void {
-    this.busy.set(true);
-    this.data.remove(id).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.deletingId.set(null);
-        this.notice.set('Запис видалено.');
-      },
-      error: () => {
-        this.busy.set(false);
-        this.error.set('Не вдалося видалити запис.');
-      },
-    });
+  /** Видалення без «Так/Ні»: запис зникає одразу, сервер видаляє його, якщо не натиснули «Скасувати». */
+  remove(id: string): void {
+    this.removal.hide(id);
+    this.toasts.undo(
+      'Вимірювання видалено.',
+      () => this.data.remove(id).subscribe({
+        error: () => {
+          this.removal.show(id);
+          this.toasts.error('Вимірювання не видалено. Спробуйте ще раз.');
+        },
+      }),
+      () => this.removal.show(id),
+    );
   }
 }

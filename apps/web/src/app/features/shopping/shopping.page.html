@@ -167,8 +167,7 @@
         </div>
       }
       <div class="shopping-item__actions">
-        @if (deletingId() === item.id) { <div class="confirm"><span>Видалити?</span><button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(item.id)">Так</button><button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button></div> }
-        @else { <button class="button button--secondary" type="button" (click)="edit(item)">Змінити</button><button class="button button--quiet" type="button" [attr.aria-label]="'Видалити ' + item.name" (click)="deletingId.set(item.id)">Видалити</button> }
+        <button class="button button--secondary" type="button" (click)="edit(item)">Змінити</button><button class="button button--quiet" type="button" [attr.aria-label]="'Видалити ' + item.name" (click)="remove(item.id)">Видалити</button>
       </div>
     </li>
   </ng-template>

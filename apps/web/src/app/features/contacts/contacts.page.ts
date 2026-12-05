@@ -5,6 +5,8 @@ import { CONTACT_CATEGORIES } from './contacts.config';
 import { ContactCategory, ContactForm, ContactItem, ContactPayload } from './contacts.model';
 import { ContactsService } from './contacts.service';
 import { contactCategoryLabel } from './contacts.util';
+import { PendingRemoval } from '../../shared/pending-removal';
+import { ToastService } from '../../core/toast/toast.service';
 
 const emptyForm = (): ContactForm => ({
   name: '', category: 'DOCTOR', phone: '', email: '', organization: '', notes: '',
@@ -21,7 +23,10 @@ const emptyForm = (): ContactForm => ({
 export class ContactsPage {
   readonly data = inject(ContactsService);
   readonly contacts = this.data.contacts;
-  readonly availableContacts = computed(() => this.contacts.hasValue() ? this.contacts.value() : []);
+  private readonly toasts = inject(ToastService);
+  /** Записи, видалення яких ще можна скасувати, з екрана вже прибрані. */
+  readonly removal = new PendingRemoval();
+  readonly availableContacts = computed(() => this.removal.visible(this.contacts.hasValue() ? this.contacts.value() : []));
   readonly categories = CONTACT_CATEGORIES;
   readonly categoryLabel = contactCategoryLabel;
   readonly search = signal('');
@@ -36,7 +41,6 @@ export class ContactsPage {
   });
   readonly formOpen = signal(false);
   readonly editingId = signal<string | null>(null);
-  readonly deletingId = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
@@ -55,7 +59,6 @@ export class ContactsPage {
 
   edit(contact: ContactItem): void {
     this.editingId.set(contact.id);
-    this.deletingId.set(null);
     this.model.set({
       name: contact.name,
       category: contact.category,
@@ -71,7 +74,6 @@ export class ContactsPage {
   cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
-    this.deletingId.set(null);
     this.error.set('');
   }
 
@@ -105,19 +107,19 @@ export class ContactsPage {
     });
   }
 
+  /** Видалення без «Так/Ні»: запис зникає одразу, сервер видаляє його, якщо не натиснули «Скасувати». */
   remove(id: string): void {
-    this.busy.set(true);
-    this.data.remove(id).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.deletingId.set(null);
-        if (this.editingId() === id) this.cancel();
-        this.notice.set('Контакт видалено.');
-      },
-      error: () => {
-        this.busy.set(false);
-        this.error.set('Не вдалося видалити контакт.');
-      },
-    });
+    if (this.editingId() === id) this.cancel();
+    this.removal.hide(id);
+    this.toasts.undo(
+      'Контакт видалено.',
+      () => this.data.remove(id).subscribe({
+        error: () => {
+          this.removal.show(id);
+          this.toasts.error('Контакт не видалено. Спробуйте ще раз.');
+        },
+      }),
+      () => this.removal.show(id),
+    );
   }
 }
