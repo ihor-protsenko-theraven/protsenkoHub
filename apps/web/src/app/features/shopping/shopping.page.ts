@@ -29,6 +29,9 @@ import { ShoppingService } from './shopping.service';
 import { isWithinHistory } from './shopping.config';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { parseQuickShoppingItem } from './shopping-quick-add.util';
+import { PendingRemoval } from '../../shared/pending-removal';
+import { SwipeDirective } from '../../shared/swipe.directive';
+import { ShoppingStoreMode } from './shopping-store-mode.component';
 
 
 const emptyForm = (): ShoppingItemForm => ({ name: '', qty: 1, unit: '', category: '' });
@@ -42,7 +45,7 @@ function statusOf(error: unknown): number | undefined {
 
 @Component({
   selector: 'app-shopping-page',
-  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet],
+  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet, SwipeDirective, ShoppingStoreMode],
   providers: [ShoppingService],
   templateUrl: './shopping.page.html',
   styleUrl: './shopping.page.scss',
@@ -55,7 +58,9 @@ export class ShoppingPage {
   readonly data = inject(ShoppingService);
   readonly items = this.data.items;
   readonly lists = this.data.lists;
-  readonly availableItems = computed(() => (this.items.hasValue() ? this.items.value() : []));
+  /** Покупки, видалення яких ще можна скасувати, з екрана вже прибрані. */
+  readonly removal = new PendingRemoval();
+  readonly availableItems = computed(() => this.removal.visible(this.items.hasValue() ? this.items.value() : []));
   readonly availableLists = computed(() => (this.lists.hasValue() ? this.lists.value() : []));
 
   readonly filterModel = signal<ShoppingFilterForm>({ search: '', category: '' });
@@ -147,9 +152,10 @@ export class ShoppingPage {
   readonly targetListId = signal<string | null>(null);
   readonly deletingListId = signal<string | null>(null);
   readonly editingId = signal<string | null>(null);
-  readonly deletingId = signal<string | null>(null);
   readonly expandedId = signal<string | null>(null);
   readonly pendingIds = signal<ReadonlySet<string>>(new Set());
+  /** Режим «У магазині»: великі рядки, один список, екран не гасне. */
+  readonly storeMode = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
 
@@ -318,20 +324,22 @@ export class ShoppingPage {
   }
 
   toggleActions(id: string): void {
-    this.deletingId.set(null);
     this.expandedId.update((current) => (current === id ? null : id));
   }
 
+  /** Видалення без «Так/Ні»: покупка зникає одразу, сервер видаляє її, якщо не натиснули «Скасувати». */
   remove(id: string): void {
-    this.busy.set(true);
-    this.send(
-      this.data.remove(id),
-      () => {
-        this.busy.set(false);
-        this.collapseActions();
-        this.toasts.success('Покупку видалено.');
-      },
-      () => this.busy.set(false),
+    this.collapseActions();
+    this.removal.hide(id);
+    this.toasts.undo(
+      'Покупку видалено.',
+      () => this.data.remove(id).subscribe({
+        error: () => {
+          this.removal.show(id);
+          this.toasts.error('Покупку не видалено. Спробуйте ще раз.');
+        },
+      }),
+      () => this.removal.show(id),
     );
   }
 
@@ -349,7 +357,6 @@ export class ShoppingPage {
   }
 
   private collapseActions(): void {
-    this.deletingId.set(null);
     this.expandedId.set(null);
   }
 

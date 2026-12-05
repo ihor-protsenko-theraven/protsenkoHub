@@ -1,0 +1,69 @@
+.home-today {
+  margin-top: 1rem;
+  padding: 1.25rem;
+}
+
+.home-today__heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .75rem;
+  margin-bottom: .5rem;
+
+  h2 { margin: 0; font: 700 1.3rem var(--font-display); }
+}
+
+.home-today__links {
+  display: flex;
+  gap: 1rem;
+  font-size: .88rem;
+  font-weight: 700;
+
+  a { color: var(--forest-dark); text-decoration: none; }
+}
+
+.home-today__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li + li { border-top: .0625rem solid var(--line); }
+
+  a {
+    display: grid;
+    grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .75rem;
+    min-height: 3rem;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  time {
+    font: 600 1.05rem var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--forest-dark);
+  }
+}
+
+.home-today__title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.home-today__kind {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.is-overdue time {
+  color: var(--danger);
+  font: 700 .8rem var(--font-body);
+}
+
+.home-today__empty {
+  margin: .25rem 0 0;
+  color: var(--muted);
+
+  a { color: var(--forest-dark); font-weight: 700; }
+}

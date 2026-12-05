@@ -24,6 +24,14 @@
             <span>Дата народження</span>
             <input type="date" [formField]="childForm.birthDate">
           </label>
+          <label class="field">
+            <span>Стать (для норм росту ВООЗ)</span>
+            <select [formField]="childForm.sex">
+              <option value="">Не вказано</option>
+              <option value="GIRL">Дівчинка</option>
+              <option value="BOY">Хлопчик</option>
+            </select>
+          </label>
           @if (overview.child?.updatedByName) {
             <small class="field-help">Оновив: {{ overview.child.updatedByName }}</small>
           }

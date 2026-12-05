@@ -2,6 +2,7 @@ export interface MeasurementChildDto {
   readonly id: string;
   readonly name: string;
   readonly birthDate: string | null;
+  readonly sex: 'GIRL' | 'BOY' | null;
 }
 
 export interface MeasurementDto {

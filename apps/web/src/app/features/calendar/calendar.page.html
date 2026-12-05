@@ -12,6 +12,13 @@
     <div class="form-panel__header"><h2 id="event-form-title">{{ editingId() ? 'Редагувати подію' : 'Нова подія' }}</h2>
     </div>
     <form (submit)="$event.preventDefault(); save()">
+      @if (!editingId()) {
+        <div class="event-templates" role="group" aria-label="Швидкі шаблони подій">
+          @for (template of templates; track template.label) {
+            <button class="badge event-templates__chip" type="button" (click)="useTemplate(template)">{{ template.label }}</button>
+          }
+        </div>
+      }
       <div class="field-grid">
         <label class="field field--wide"><span>Назва *</span><input [formField]="eventForm.title" autocomplete="off"
                                                                     placeholder="Наприклад, зустріч у школі"></label>
@@ -92,21 +99,13 @@
         }
       </div>
       <div class="list-card__actions">
-        @if (deletingId() === event.id) {
-          <div class="confirm">
-            <span>Видалити?</span>
-            <button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(event.id)">Так</button>
-            <button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button>
-          </div>
-        } @else {
           @if (archived) {
             <button class="button button--secondary" type="button" [disabled]="busy()" (click)="setStatus(event, 'OPEN')">Повернути</button>
           } @else {
             <button class="button button--secondary" type="button" [disabled]="busy()" (click)="setStatus(event, 'DONE')">Завершити</button>
           }
           <button class="button button--secondary" type="button" (click)="edit(event)">Змінити</button>
-          <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити подію ' + event.title" (click)="deletingId.set(event.id)">Видалити</button>
-        }
+          <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити подію ' + event.title" (click)="remove(event.id)">Видалити</button>
       </div>
     </article>
   </ng-template>

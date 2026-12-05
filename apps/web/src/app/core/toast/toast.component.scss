@@ -53,3 +53,9 @@
     width: auto;
   }
 }
+
+.toast .toast__undo {
+  padding: 0 .875rem;
+  color: var(--forest-dark);
+  font-weight: 800;
+}

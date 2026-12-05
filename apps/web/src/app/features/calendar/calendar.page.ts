@@ -5,9 +5,13 @@ import { ActivatedRoute } from '@angular/router';
 import { HistoryPanel } from '../../shared/history-panel.component';
 import { Loader } from '../../shared/loader.component';
 import { toLocalDateTime } from '../../shared/date-time.util';
-import { CalendarEvent, CalendarEventForm, CalendarEventPayload, EventStatus } from './calendar.model';
+import { CalendarEvent, CalendarEventForm, CalendarEventPayload, EventStatus, CalendarTemplate } from './calendar.model';
 import { eventStatusLabel, eventStatusNotice } from './calendar-status.util';
 import { CalendarService } from './calendar.service';
+import { applyCalendarTemplate } from './calendar-template.util';
+import { CALENDAR_TEMPLATES } from './calendar.config';
+import { PendingRemoval } from '../../shared/pending-removal';
+import { ToastService } from '../../core/toast/toast.service';
 
 const emptyForm = (): CalendarEventForm => ({ title: '', notes: '', startsAt: '', endsAt: '' });
 
@@ -23,7 +27,10 @@ export class CalendarPage {
   private readonly route = inject(ActivatedRoute);
   readonly data = inject(CalendarService);
   readonly events = this.data.events;
-  readonly availableEvents = computed(() => this.events.hasValue() ? this.events.value() : []);
+  private readonly toasts = inject(ToastService);
+  /** Записи, видалення яких ще можна скасувати, з екрана вже прибрані. */
+  readonly removal = new PendingRemoval();
+  readonly availableEvents = computed(() => this.removal.visible(this.events.hasValue() ? this.events.value() : []));
   readonly statusLabel = eventStatusLabel;
   readonly search = signal('');
   private readonly matched = computed(() => {
@@ -45,7 +52,6 @@ export class CalendarPage {
   );
   readonly formOpen = signal(this.route.snapshot.queryParamMap.has('new'));
   readonly editingId = signal<string | null>(null);
-  readonly deletingId = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly notice = signal('');
@@ -55,6 +61,14 @@ export class CalendarPage {
     required(path.startsAt);
     required(path.endsAt);
   });
+
+  readonly templates = CALENDAR_TEMPLATES;
+
+  /** Шаблон заповнює назву й тривалість; початок лишається вибраним або стає найближчою годиною. */
+  useTemplate(template: CalendarTemplate): void {
+    this.model.update((current) => applyCalendarTemplate(current, template));
+    this.error.set('');
+  }
 
   createNew(): void {
     this.editingId.set(null);
@@ -125,18 +139,18 @@ export class CalendarPage {
     });
   }
 
+  /** Видалення без «Так/Ні»: запис зникає одразу, сервер видаляє його, якщо не натиснули «Скасувати». */
   remove(id: string): void {
-    this.busy.set(true);
-    this.data.remove(id).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.deletingId.set(null);
-        this.notice.set('Подію видалено.');
-      },
-      error: () => {
-        this.busy.set(false);
-        this.error.set('Не вдалося видалити подію.');
-      },
-    });
+    this.removal.hide(id);
+    this.toasts.undo(
+      'Подію видалено.',
+      () => this.data.remove(id).subscribe({
+        error: () => {
+          this.removal.show(id);
+          this.toasts.error('Подію не видалено. Спробуйте ще раз.');
+        },
+      }),
+      () => this.removal.show(id),
+    );
   }
 }

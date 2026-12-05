@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { TOAST_CONFIG } from './toast.config';
 import { ToastService } from './toast.service';
 
 @Component({
@@ -9,4 +10,5 @@ import { ToastService } from './toast.service';
 })
 export class ToastComponent {
   readonly toasts = inject(ToastService);
+  readonly undoLabel = TOAST_CONFIG.undoLabel;
 }

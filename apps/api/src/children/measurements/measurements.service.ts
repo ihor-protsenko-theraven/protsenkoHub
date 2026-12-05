@@ -53,6 +53,7 @@ export class MeasurementsService {
           birthDate: child.birthDate
             ? child.birthDate.toISOString().slice(0, 10)
             : null,
+          sex: child.sex ?? null,
         }
       : null;
 

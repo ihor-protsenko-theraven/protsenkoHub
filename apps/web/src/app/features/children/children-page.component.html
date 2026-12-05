@@ -58,15 +58,7 @@
           <button class="button button--primary" type="submit" [disabled]="busy()">{{ editingId() ? 'Зберегти зміни' : 'Додати задачу' }}</button>
           <button class="button button--quiet" type="button" (click)="cancel()">Скасувати</button>
           @if (editingId(); as id) {
-            @if (deletingId() === id) {
-              <div class="confirm">
-                <span>Видалити задачу?</span>
-                <button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(id)">Так</button>
-                <button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button>
-              </div>
-            } @else {
-              <button class="button button--quiet form-actions__delete" type="button" (click)="deletingId.set(id)">Видалити</button>
-            }
+            <button class="button button--quiet form-actions__delete" type="button" (click)="remove(id)">Видалити</button>
           }
         </div>
       </form>
@@ -129,7 +121,8 @@
   }
 
   <ng-template #taskCard let-task>
-    <article class="panel list-card task-card" [class.is-done]="task.status === 'DONE'">
+    <article class="panel list-card task-card" [class.is-done]="task.status === 'DONE'"
+             appSwipe (swipeRight)="toggleDone(task)" (swipeLeft)="remove(task.id)">
       <div class="task-card__row">
         <button
           class="task-check"

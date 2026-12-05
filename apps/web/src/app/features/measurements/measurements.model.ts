@@ -1,7 +1,9 @@
+import type { ChildSex } from '../family/family.model';
 interface MeasurementChild {
   readonly id: string;
   readonly name: string;
   readonly birthDate: string | null;
+  readonly sex: ChildSex | null;
 }
 
 export interface MeasurementItem {
@@ -52,4 +54,15 @@ export interface MetricSummary {
   readonly deltaFormatted: string | null;
   readonly measuredAtFormatted: string;
   readonly unit: string;
+}
+
+/** Показник росту на графіку ВООЗ. */
+export type GrowthMetric = 'weight' | 'height' | 'head';
+
+/** Параметри LMS для кожного кроку віку (L — Box-Cox, M — медіана, S — коефіцієнт варіації). */
+export type WhoLmsTable = readonly (readonly [number, number, number])[];
+
+export interface GrowthCurvePoint {
+  ageDays: number;
+  value: number;
 }

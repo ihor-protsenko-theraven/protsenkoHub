@@ -25,6 +25,8 @@ import {sleepKindLabel} from './sleep-kind.util';
 import {SavedPauseForm, SleepForm, SleepKind, SleepOverview, SleepPause, SleepPayload, SleepSession, WeekDay,} from './sleep.model';
 import {normalizeSleepOverview} from './sleep-overview.util';
 import {SleepService} from './sleep.service';
+import {ToastService} from '../../core/toast/toast.service';
+import {PendingRemoval} from '../../shared/pending-removal';
 import {SleepOutboxService} from './sleep-outbox.service';
 import {applySleepOutbox} from './sleep-outbox.util';
 import {SLEEP_OUTBOX} from './sleep-outbox.config';
@@ -79,11 +81,14 @@ export class SleepPage {
       : previous?.value ?? null,
   });
   /** Огляд сервера з натисканнями, які ще їдуть на сервер: екран не чекає, поки той прокинеться. */
+  private readonly toasts = inject(ToastService);
+  /** Записи сну, видалення яких ще можна скасувати, з екрана вже прибрані. */
+  readonly removal = new PendingRemoval();
   readonly snapshot = computed(() => {
     const server = this.server();
-    return server
-      ? applySleepOutbox(server, this.outbox.actions(), this.auth.user()?.displayName ?? null)
-      : null;
+    if (!server) return null;
+    const overview = applySleepOutbox(server, this.outbox.actions(), this.auth.user()?.displayName ?? null);
+    return { ...overview, sessions: this.removal.visible(overview.sessions) };
   });
   /** Поки черга не порожня, активний сон може бути лише локальним: правки за id чекають сервер. */
   readonly syncPending = computed(() => this.outbox.pending().length > 0);
@@ -111,7 +116,6 @@ export class SleepPage {
   readonly editingPauseId = signal<string | null>(null);
   readonly pauseClosed = signal(false);
   readonly editingId = signal<string | null>(null);
-  readonly deletingId = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal('');
   /**
@@ -506,16 +510,19 @@ export class SleepPage {
     });
   }
 
+  /** Видалення без «Так/Ні»: запис зникає одразу, сервер видаляє його, якщо не натиснули «Скасувати». */
   remove(id: string): void {
-    this.busy.set(true);
-    this.data.remove(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.deletingId.set(null);
-        this.notice.set('Запис видалено.');
-      },
-      error: (error: unknown) => this.fail(error, 'Не вдалося видалити запис.'),
-    });
+    this.removal.hide(id);
+    this.toasts.undo(
+      'Запис сну видалено.',
+      () => this.data.remove(id).subscribe({
+        error: () => {
+          this.removal.show(id);
+          this.toasts.error('Запис сну не видалено. Спробуйте ще раз.');
+        },
+      }),
+      () => this.removal.show(id),
+    );
   }
 
   readonly napChoices = SLEEP_UI.napChoices;

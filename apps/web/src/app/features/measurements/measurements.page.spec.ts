@@ -7,6 +7,8 @@ import {describe, expect, it, vi} from 'vitest';
 import {MeasurementsPage} from './measurements.page';
 import {MeasurementsService} from './measurements.service';
 import {MeasurementsFeed} from './measurements.model';
+import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_CONFIG } from '../../core/toast/toast.config';
 
 registerLocaleData(localeUk);
 
@@ -15,6 +17,7 @@ const testFeed: MeasurementsFeed = {
     id: 'child-1',
     name: 'Соломія',
     birthDate: '2026-01-01',
+    sex: 'GIRL',
   },
   measurements: [
     {
@@ -71,7 +74,7 @@ describe('MeasurementsPage', () => {
 
     TestBed.configureTestingModule({
       imports: [MeasurementsPage],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), ToastService],
     });
 
     TestBed.overrideComponent(MeasurementsPage, {
@@ -113,7 +116,7 @@ describe('MeasurementsPage', () => {
 
   it('renders empty state when there are no measurements', async () => {
     const emptyFeed: MeasurementsFeed = {
-      child: {id: 'child-1', name: 'Малюк', birthDate: null},
+      child: {id: 'child-1', name: 'Малюк', birthDate: null, sex: null},
       measurements: [],
     };
     const {fixture} = setup(emptyFeed);
@@ -176,15 +179,19 @@ describe('MeasurementsPage', () => {
     expect(component.error()).toContain('Вкажіть хоча б один показник');
   });
 
-  it('deletes measurement after confirmation', async () => {
+  it('hides a deleted measurement at once and removes it after the undo window', async () => {
+    vi.useFakeTimers();
     const {fixture} = setup();
     await fixture.whenStable();
     const component = fixture.componentInstance;
+    const before = component.rawMeasurements().length;
 
-    component.confirmDelete('meas-2');
-    expect(component.deletingId()).toBe('meas-2');
+    component.remove('meas-2');
+    expect(component.rawMeasurements().length).toBe(before - 1);
+    expect(removeSpy).not.toHaveBeenCalled();
 
-    component.deleteConfirmed('meas-2');
+    vi.advanceTimersByTime(TOAST_CONFIG.undoMs);
     expect(removeSpy).toHaveBeenCalledWith('meas-2');
+    vi.useRealTimers();
   });
 });

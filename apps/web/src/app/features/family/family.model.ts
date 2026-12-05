@@ -12,9 +12,13 @@ interface FamilyInvitation {
   createdBy: { displayName: string } | null;
 }
 
+/** Стать потрібна лише для норм росту ВООЗ; порожнє — ще не вказано. */
+export type ChildSex = 'GIRL' | 'BOY';
+
 interface FamilyChildProfile {
   name: string;
   birthDate: string | null;
+  sex: ChildSex | null;
   ageLabel: string | null;
   updatedByName: string | null;
 }
@@ -29,6 +33,13 @@ export interface FamilyOverview {
 export interface ChildProfileForm {
   name: string;
   birthDate: string;
+  sex: ChildSex | '';
+}
+
+export interface ChildProfilePayload {
+  name: string;
+  birthDate: string;
+  sex?: ChildSex;
 }
 
 export interface InvitationPreview {

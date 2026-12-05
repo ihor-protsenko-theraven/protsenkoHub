@@ -1,7 +1,19 @@
 <section class="page shopping" aria-labelledby="page-title">
   <header class="page-header shopping-header">
     <div><h1 id="page-title">Покупки</h1></div>
+    @if (!storeMode()) {
+      <button class="button button--secondary" type="button" (click)="storeMode.set(true)">У магазині</button>
+    }
   </header>
+
+  @if (storeMode()) {
+    <app-shopping-store-mode
+      [lists]="availableLists()"
+      [items]="availableItems()"
+      [pendingIds]="pendingIds()"
+      (toggle)="toggle($event)"
+      (done)="storeMode.set(false)" />
+  } @else {
 
   <div class="shopping-add">
     <form class="panel quick-add" (submit)="$event.preventDefault(); quickAdd()">
@@ -149,7 +161,8 @@
   }
 
   <ng-template #itemRow let-item>
-    <li class="shopping-item" [class.is-done]="item.isChecked" [class.is-open]="expandedId() === item.id">
+    <li class="shopping-item" [class.is-done]="item.isChecked" [class.is-open]="expandedId() === item.id"
+        appSwipe (swipeRight)="toggle(item)" (swipeLeft)="remove(item.id)">
       <button class="shopping-item__toggle" type="button" [attr.aria-pressed]="item.isChecked" [attr.aria-label]="(item.isChecked ? 'Повернути до списку: ' : 'Позначити як куплене: ') + item.name" [disabled]="pendingIds().has(item.id)" (click)="toggle(item)">
         <span class="shopping-item__check" aria-hidden="true">{{ item.isChecked ? '✓' : '' }}</span>
         <span class="shopping-item__text">
@@ -167,9 +180,9 @@
         </div>
       }
       <div class="shopping-item__actions">
-        @if (deletingId() === item.id) { <div class="confirm"><span>Видалити?</span><button class="button button--danger" type="button" [disabled]="busy()" (click)="remove(item.id)">Так</button><button class="button button--quiet" type="button" (click)="deletingId.set(null)">Ні</button></div> }
-        @else { <button class="button button--secondary" type="button" (click)="edit(item)">Змінити</button><button class="button button--quiet" type="button" [attr.aria-label]="'Видалити ' + item.name" (click)="deletingId.set(item.id)">Видалити</button> }
+        <button class="button button--secondary" type="button" (click)="edit(item)">Змінити</button><button class="button button--quiet" type="button" [attr.aria-label]="'Видалити ' + item.name" (click)="remove(item.id)">Видалити</button>
       </div>
     </li>
   </ng-template>
+  }
 </section>

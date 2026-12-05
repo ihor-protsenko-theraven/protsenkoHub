@@ -29,56 +29,7 @@
     </a>
   </nav>
 
-  <div class="home-grid">
-    <section class="panel home-card" aria-labelledby="upcoming-title">
-      <div class="home-card__heading"><h2 id="upcoming-title">Незабаром</h2><a class="hit-area" routerLink="/app/calendar">Усі події</a></div>
-      @if (snapshot.isLoading()) {
-        <div class="home-card__state"><app-loader label="Завантажуємо події…" /></div>
-      } @else if (snapshot.error()) {
-        <div class="home-card__state"><p>Не вдалося завантажити події.</p><button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button></div>
-      } @else if (!upcoming().length) {
-        <div class="home-card__state"><p>Найближчих подій немає.</p><a class="hit-area" routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a></div>
-      } @else {
-        <ul class="home-list">
-          @for (event of upcoming().slice(0, 3); track event.id) {
-            <li><span class="home-list__date"><strong>{{ event.startsAt | date:'d':'':'uk' }}</strong><small>{{ event.startsAt | date:'LLL':'':'uk' }}</small></span><span class="home-list__body"><strong>{{ event.title }}</strong><small>{{ event.startsAt | date:'HH:mm':'':'uk' }} · {{ event.startsAt | date:'EEEE':'':'uk' }}</small></span></li>
-          }
-        </ul>
-      }
-    </section>
-    <section class="panel home-card" aria-labelledby="tasks-title">
-      <div class="home-card__heading"><h2 id="tasks-title">Справи дітей</h2><a class="hit-area" routerLink="/app/children">Усі задачі</a></div>
-      @if (snapshot.isLoading()) {
-        <div class="home-card__state"><app-loader label="Завантажуємо задачі…" /></div>
-      } @else if (snapshot.error()) {
-        <div class="home-card__state"><p>Не вдалося завантажити задачі.</p><button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button></div>
-      } @else if (!openTasks().length) {
-        <div class="home-card__state"><p>Зараз немає справ.</p><a class="hit-area" routerLink="/app/children" [queryParams]="{ new: '1' }">Додати задачу</a></div>
-      } @else {
-        <ul class="home-list">
-          @for (task of openTasks().slice(0, 3); track task.id) {
-            <li>
-              <span class="home-list__date">
-                @if (task.dueAt; as dueAt) {
-                  <strong>{{ dueAt | date:'d':'':'uk' }}</strong><small>{{ dueAt | date:'LLL':'':'uk' }}</small>
-                } @else {
-                  <strong aria-hidden="true">—</strong>
-                }
-              </span>
-              <span class="home-list__body">
-                <strong>{{ task.title }}</strong>
-                @if (task.dueAt; as dueAt) {
-                  <small>{{ dueAt | date:'HH:mm':'':'uk' }} · {{ dueAt | date:'EEEE':'':'uk' }}</small>
-                } @else {
-                  <small>Без терміну</small>
-                }
-              </span>
-            </li>
-          }
-        </ul>
-      }
-    </section>
-  </div>
+  <app-home-today [now]="now()" />
 
   <app-home-feeding-card />
 

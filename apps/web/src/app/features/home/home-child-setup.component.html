@@ -11,6 +11,14 @@
         <span>Дата народження</span>
         <input type="date" [max]="today" [formField]="childForm.birthDate">
       </label>
+      <label class="field">
+        <span>Стать</span>
+        <select [formField]="childForm.sex">
+          <option value="">Не вказано</option>
+          <option value="GIRL">Дівчинка</option>
+          <option value="BOY">Хлопчик</option>
+        </select>
+      </label>
       <button class="button button--primary" type="submit" [disabled]="busy()">{{ busy() ? 'Зберігаємо…' : 'Зберегти' }}</button>
     </form>
     @if (error()) { <p class="message message--error" role="alert">{{ error() }}</p> }

@@ -40,7 +40,7 @@ protsenkoHub — сімейний хаб для двох батьків: кал�
 
 Класи сторінок лишайте з суфіксом, який уже є поруч (`CalendarPage`, `ChildrenPage`, `LoginComponent`). Не змішуйте в одній теці `feature.ts` і `feature.component.ts`.
 
-Сервіс фічі оголошуйте `@Injectable()` без `providedIn` і додавайте в `providers` сторінки. Глобальні лише `AuthService` і `SleepOutboxService` (`providedIn: 'root'`): черга дій зі сном спільна для головної й сторінки сну та переживає перехід між ними.
+Сервіс фічі оголошуйте `@Injectable()` без `providedIn` і додавайте в `providers` сторінки. Глобальні лише `AuthService`, `SleepOutboxService` і `ThemeService` (`providedIn: 'root'`): черга дій зі сном спільна для головної й сторінки сну та переживає перехід між ними, а тема діє на весь документ.
 
 ## Стилі
 

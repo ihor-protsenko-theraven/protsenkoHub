@@ -1,0 +1,34 @@
+<section class="store" aria-labelledby="store-title">
+  <header class="store__header">
+    <h2 id="store-title">У магазині</h2>
+    <button class="button button--primary" type="button" (click)="done.emit()">Готово</button>
+  </header>
+
+  @if (storeLists().length) {
+    @if (storeLists().length > 1) {
+      <div class="store__lists" role="group" aria-label="Список">
+        @for (list of storeLists(); track list.id) {
+          <button class="badge store__chip" type="button" [attr.aria-pressed]="list.id === selectedId()" (click)="selectedId.set(list.id)">
+            {{ list.name }} · {{ list.open }}
+          </button>
+        }
+      </div>
+    }
+    @if (selected(); as list) {
+      <ul class="store__items">
+        @for (item of list.items; track item.id) {
+          <li>
+            <button class="store__item" type="button" [class.is-done]="item.isChecked" [attr.aria-pressed]="item.isChecked"
+                    [disabled]="pendingIds().has(item.id)" (click)="toggle.emit(item)">
+              <span class="store__check" aria-hidden="true">{{ item.isChecked ? '✓' : '' }}</span>
+              <span class="store__name">{{ item.name }}</span>
+              @if (item.qty !== 1 || item.unit) { <span class="store__qty">{{ item.qty }} {{ item.unit || 'шт' }}</span> }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="store__empty">Усе куплено. Можна йти додому.</p>
+  }
+</section>

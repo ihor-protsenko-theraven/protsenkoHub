@@ -3,7 +3,7 @@
 <div class="app-shell">
   <aside class="sidebar" aria-label="Бічна панель">
     <a class="brand" routerLink="/app/home" aria-label="protsenkoHub — головна">
-      <img class="brand__mark" src="/icons/logo-mark.png" width="42" height="42" alt="" aria-hidden="true" />
+      <img class="brand__mark app-icon" src="/icons/icon-192.png" width="40" height="40" alt="" aria-hidden="true" />
       <strong>protsenkoHub</strong>
     </a>
     <nav class="desktop-nav" aria-label="Основна навігація">
@@ -14,6 +14,7 @@
         </a>
       }
     </nav>
+    <app-theme-switch />
     <div class="sidebar__footer">
       <span class="sidebar__user"><strong>{{ auth.user()?.displayName }}</strong></span>
       <button type="button" class="logout" (click)="auth.logout()" aria-label="Вийти з акаунту">Вийти</button>
@@ -23,7 +24,7 @@
   <div class="workspace">
     <header class="workspace-header">
       <a class="workspace-header__brand" routerLink="/app/home" aria-label="На головну">
-        <img src="/icons/logo-mark.png" width="38" height="38" alt="" aria-hidden="true" />
+        <img class="app-icon" src="/icons/icon-192.png" width="28" height="28" alt="" aria-hidden="true" />
         <span>protsenkoHub</span>
       </a>
       <span class="workspace-header__date">{{ today }}</span>
@@ -52,6 +53,7 @@
           <strong>{{ item.label }}</strong>
         </a>
       }
+      <app-theme-switch />
       <div class="mobile-more__footer">
         <span>{{ auth.user()?.displayName }}</span>
         <button type="button" class="logout" (click)="moreOpen.set(false); auth.logout()">Вийти з акаунту</button>

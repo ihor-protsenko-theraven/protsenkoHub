@@ -45,6 +45,7 @@ export class InvitationService {
             select: {
               name: true,
               birthDate: true,
+              sex: true,
               updatedBy: { select: { displayName: true } },
             },
           },
@@ -92,6 +93,7 @@ export class InvitationService {
         ? {
             name: household.childProfile.name,
             birthDate,
+            sex: household.childProfile.sex ?? null,
             ageLabel: days !== null ? ageLabelFromDays(days) : null,
             updatedByName:
               household.childProfile.updatedBy?.displayName ?? null,
@@ -147,9 +149,10 @@ export class InvitationService {
           householdId: user.householdId,
           name,
           birthDate,
+          ...(dto.sex ? { sex: dto.sex } : {}),
           updatedById: user.userId,
         },
-        update: { name, birthDate, updatedById: user.userId },
+        update: { name, birthDate, ...(dto.sex ? { sex: dto.sex } : {}), updatedById: user.userId },
       });
       // An installed older PWA or a rolled-back API still reads SleepProfile.
       await tx.sleepProfile.upsert({
@@ -169,6 +172,7 @@ export class InvitationService {
       id: child.id,
       name: child.name,
       birthDate: child.birthDate?.toISOString().slice(0, 10) ?? null,
+      sex: child.sex ?? null,
     };
   }
 

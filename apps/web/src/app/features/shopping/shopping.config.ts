@@ -28,3 +28,9 @@ export const SHOPPING_QUICK_UNITS: Readonly<Record<string, string>> = {
 
 /** Більша кількість у швидкому рядку — скоріше частина назви (наприклад, «Сік 1000»). */
 export const SHOPPING_QUICK_MAX_QTY = 100;
+
+export const SHOPPING_STORE_MODE = {
+  /** Назва «списку» для покупок, що не належать жодному списку. */
+  singlesId: 'singles',
+  singlesName: 'Окремі',
+} as const;
