@@ -1,0 +1,41 @@
+<section class="panel home-today" aria-labelledby="today-title">
+  <div class="home-today__heading">
+    <h2 id="today-title">Що далі сьогодні</h2>
+    <span class="home-today__links">
+      <a class="hit-area" routerLink="/app/calendar">Події</a>
+      <a class="hit-area" routerLink="/app/children">Задачі</a>
+    </span>
+  </div>
+  @if (snapshot.isLoading() && !timeline()) {
+    <app-loader label="Збираємо план на сьогодні…" />
+  } @else if (snapshot.error() && !timeline()) {
+    <p class="home-today__empty">Не вдалося завантажити план.
+      <button class="button button--secondary" type="button" (click)="snapshot.reload()">Повторити</button>
+    </p>
+  } @else if (timeline(); as plan) {
+    @if (plan.items.length) {
+      <ol class="home-today__list">
+        @for (item of plan.items; track item.kind + item.id) {
+          <li [class.is-overdue]="item.overdue">
+            <a [routerLink]="item.link">
+              <time [attr.datetime]="item.at.toISOString()">
+                {{ item.overdue ? 'Прострочено' : clock(item.at) }}
+              </time>
+              <span class="home-today__title">{{ item.title }}</span>
+              <span class="home-today__kind">{{ item.kind === 'sleep' ? 'Сон' : item.kind === 'event' ? 'Подія' : 'Задача' }}</span>
+            </a>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="home-today__empty">
+        Сьогодні вільно.
+        @if (plan.nextEvent; as next) {
+          Далі: <a routerLink="/app/calendar">{{ next.title }}</a>, {{ dayTime(next.at) }}.
+        } @else {
+          <a routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a>
+        }
+      </p>
+    }
+  }
+</section>

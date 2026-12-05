@@ -17,3 +17,21 @@ export interface HomeSnapshot {
   sleep: SleepOverview;
   feeding: FeedingFocus;
 }
+
+export type TodayItemKind = 'sleep' | 'event' | 'task';
+
+/** Рядок стрічки «Що далі сьогодні». */
+export interface TodayItem {
+  id: string;
+  kind: TodayItemKind;
+  at: Date;
+  title: string;
+  link: string;
+  overdue: boolean;
+}
+
+export interface TodayTimeline {
+  items: TodayItem[];
+  /** Коли на сьогодні нічого немає — найближча подія наперед. */
+  nextEvent: TodayItem | null;
+}

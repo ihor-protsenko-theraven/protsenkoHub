@@ -70,21 +70,13 @@ h2 {
   text-decoration: none;
 }
 
-.home-card__state, .home-shopping__empty, .home-shopping__meta, .home-list__body small {
+.home-card__state, .home-shopping__empty, .home-shopping__meta {
   color: var(--muted);
   margin: 0;
   font-size: .76rem;
 }
 
-.home-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: .5rem;
-}
-
-.home-list li, .home-shopping__item {
+.home-shopping__item {
   display: flex;
   align-items: center;
   gap: .625rem;
@@ -92,31 +84,6 @@ h2 {
   border-radius: .75rem;
   background: var(--paper);
   border: .0625rem solid var(--line);
-}
-
-.home-list__body {
-  display: grid;
-  gap: .125rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.home-list__date {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2.625rem;
-  height: 2.625rem;
-  border-radius: .625rem;
-  background: var(--warm);
-  color: var(--forest-dark);
-  font-size: .66rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.home-list__date strong {
-  font: 700 1.15rem/.95 var(--font-display);
 }
 
 .home-shopping {

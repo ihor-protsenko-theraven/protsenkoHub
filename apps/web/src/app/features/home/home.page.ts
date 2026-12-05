@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -13,10 +12,11 @@ import { applySleepOutbox } from '../sleep/sleep-outbox.util';
 import { HomeFeedingCard } from './home-feeding-card.component';
 import { HomeSleepCard } from './home-sleep-card.component';
 import { HomeChildSetup } from './home-child-setup.component';
+import { HomeToday } from './home-today.component';
 
 @Component({
   selector: 'app-home-page',
-  imports: [DatePipe, RouterLink, HomeChildSetup, HomeFeedingCard, HomeSleepCard, Loader],
+  imports: [RouterLink, HomeChildSetup, HomeFeedingCard, HomeSleepCard, HomeToday, Loader],
   providers: [HomeService],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
