@@ -12,6 +12,13 @@
     <div class="form-panel__header"><h2 id="event-form-title">{{ editingId() ? 'Редагувати подію' : 'Нова подія' }}</h2>
     </div>
     <form (submit)="$event.preventDefault(); save()">
+      @if (!editingId()) {
+        <div class="event-templates" role="group" aria-label="Швидкі шаблони подій">
+          @for (template of templates; track template.label) {
+            <button class="badge event-templates__chip" type="button" (click)="useTemplate(template)">{{ template.label }}</button>
+          }
+        </div>
+      }
       <div class="field-grid">
         <label class="field field--wide"><span>Назва *</span><input [formField]="eventForm.title" autocomplete="off"
                                                                     placeholder="Наприклад, зустріч у школі"></label>

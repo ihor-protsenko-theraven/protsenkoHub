@@ -5,9 +5,11 @@ import { ActivatedRoute } from '@angular/router';
 import { HistoryPanel } from '../../shared/history-panel.component';
 import { Loader } from '../../shared/loader.component';
 import { toLocalDateTime } from '../../shared/date-time.util';
-import { CalendarEvent, CalendarEventForm, CalendarEventPayload, EventStatus } from './calendar.model';
+import { CalendarEvent, CalendarEventForm, CalendarEventPayload, EventStatus, CalendarTemplate } from './calendar.model';
 import { eventStatusLabel, eventStatusNotice } from './calendar-status.util';
 import { CalendarService } from './calendar.service';
+import { applyCalendarTemplate } from './calendar-template.util';
+import { CALENDAR_TEMPLATES } from './calendar.config';
 
 const emptyForm = (): CalendarEventForm => ({ title: '', notes: '', startsAt: '', endsAt: '' });
 
@@ -55,6 +57,14 @@ export class CalendarPage {
     required(path.startsAt);
     required(path.endsAt);
   });
+
+  readonly templates = CALENDAR_TEMPLATES;
+
+  /** Шаблон заповнює назву й тривалість; початок лишається вибраним або стає найближчою годиною. */
+  useTemplate(template: CalendarTemplate): void {
+    this.model.update((current) => applyCalendarTemplate(current, template));
+    this.error.set('');
+  }
 
   createNew(): void {
     this.editingId.set(null);

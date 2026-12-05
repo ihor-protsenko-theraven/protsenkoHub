@@ -27,3 +27,11 @@ export interface CalendarEventPayload {
 }
 
 export type CalendarEventUpdatePayload = Partial<CalendarEventPayload> & { status?: EventStatus };
+
+/** Шаблон частої події: назва й тривалість одним дотиком. */
+export interface CalendarTemplate {
+  label: string;
+  title: string;
+  durationMin: number;
+  notes?: string;
+}
