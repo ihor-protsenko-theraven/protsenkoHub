@@ -892,3 +892,12 @@ a {
 .app-icon {
   border-radius: 22.37%;
 }
+
+/* Свайп рядка: колір підказує, що станеться, коли відпустити палець. */
+[data-swipe='right'] {
+  background: color-mix(in srgb, var(--forest) 16%, var(--surface));
+}
+
+[data-swipe='left'] {
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+}

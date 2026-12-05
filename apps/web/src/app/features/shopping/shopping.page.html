@@ -149,7 +149,8 @@
   }
 
   <ng-template #itemRow let-item>
-    <li class="shopping-item" [class.is-done]="item.isChecked" [class.is-open]="expandedId() === item.id">
+    <li class="shopping-item" [class.is-done]="item.isChecked" [class.is-open]="expandedId() === item.id"
+        appSwipe (swipeRight)="toggle(item)" (swipeLeft)="remove(item.id)">
       <button class="shopping-item__toggle" type="button" [attr.aria-pressed]="item.isChecked" [attr.aria-label]="(item.isChecked ? 'Повернути до списку: ' : 'Позначити як куплене: ') + item.name" [disabled]="pendingIds().has(item.id)" (click)="toggle(item)">
         <span class="shopping-item__check" aria-hidden="true">{{ item.isChecked ? '✓' : '' }}</span>
         <span class="shopping-item__text">

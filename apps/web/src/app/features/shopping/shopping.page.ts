@@ -30,6 +30,7 @@ import { isWithinHistory } from './shopping.config';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import { parseQuickShoppingItem } from './shopping-quick-add.util';
 import { PendingRemoval } from '../../shared/pending-removal';
+import { SwipeDirective } from '../../shared/swipe.directive';
 
 
 const emptyForm = (): ShoppingItemForm => ({ name: '', qty: 1, unit: '', category: '' });
@@ -43,7 +44,7 @@ function statusOf(error: unknown): number | undefined {
 
 @Component({
   selector: 'app-shopping-page',
-  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet],
+  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet, SwipeDirective],
   providers: [ShoppingService],
   templateUrl: './shopping.page.html',
   styleUrl: './shopping.page.scss',

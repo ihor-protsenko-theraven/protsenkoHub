@@ -121,7 +121,8 @@
   }
 
   <ng-template #taskCard let-task>
-    <article class="panel list-card task-card" [class.is-done]="task.status === 'DONE'">
+    <article class="panel list-card task-card" [class.is-done]="task.status === 'DONE'"
+             appSwipe (swipeRight)="toggleDone(task)" (swipeLeft)="remove(task.id)">
       <div class="task-card__row">
         <button
           class="task-check"
