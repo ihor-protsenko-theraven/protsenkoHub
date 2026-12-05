@@ -71,30 +71,39 @@
   color-scheme: light;
 }
 
-/* Нічна тема з тієї самої сливової гами: без білих спалахів, коли дитина спить. */
+/* Нічна тема з тієї самої сливової гами: без білих спалахів, коли дитина спить.
+   Вмикається за темою телефона або примусово з меню (data-theme на <html>). */
+@mixin night-tokens {
+  --ink: #efe6f2;
+  --muted: #b3a5ba;
+  --forest: #c3a3d3;
+  --forest-dark: #e2cfea;
+  --clay: #d49bc8;
+  --paper: #1d1622;
+  --surface: #271e2d;
+  --line: #3b2f43;
+  --soft: #31263a;
+  --warm: #3a2b40;
+  --warm-strong: #54405e;
+  --sage: #3b2f43;
+  --forest-shade: #0d0812b3;
+  --danger: #f08aa5;
+  --shadow: 0 .625rem 2rem #00000059;
+  --shadow-sm: 0 .125rem .625rem #00000040;
+  --shadow-lg: 0 1.25rem 3rem #00000073;
+  --on-accent: #1d1622;
+  --night: #33263d;
+  --night-deep: #261c2e;
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] {
+  @include night-tokens;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #efe6f2;
-    --muted: #b3a5ba;
-    --forest: #c3a3d3;
-    --forest-dark: #e2cfea;
-    --clay: #d49bc8;
-    --paper: #1d1622;
-    --surface: #271e2d;
-    --line: #3b2f43;
-    --soft: #31263a;
-    --warm: #3a2b40;
-    --warm-strong: #54405e;
-    --sage: #3b2f43;
-    --forest-shade: #0d0812b3;
-    --danger: #f08aa5;
-    --shadow: 0 .625rem 2rem #00000059;
-    --shadow-sm: 0 .125rem .625rem #00000040;
-    --shadow-lg: 0 1.25rem 3rem #00000073;
-    --on-accent: #1d1622;
-    --night: #33263d;
-    --night-deep: #261c2e;
-    color-scheme: dark;
+  :root:not([data-theme='light']) {
+    @include night-tokens;
   }
 }
 

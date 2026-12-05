@@ -14,6 +14,11 @@
     <link rel="preload" href="/fonts/source-sans-3-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/source-serif-4-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script>
+      // Тема, вибрана на цьому телефоні, ставиться до завантаження застосунку: без спалаху.
+      try {
+        var theme = localStorage.getItem('protsenko-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
       // Будимо сервер (Render засинає після 15 хв простою) ще до завантаження застосунку.
       // /health не чіпає базу. У нативному застосунку запит просто не пройде, і це нормально.
       try { fetch('/api/v1/health', { cache: 'no-store', credentials: 'omit' }).catch(function () {}); } catch (e) {}

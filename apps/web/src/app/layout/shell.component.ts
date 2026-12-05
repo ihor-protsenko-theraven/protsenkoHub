@@ -4,10 +4,11 @@ import { AuthService } from '../core/services/auth.service';
 import { APP_LOCALE } from '../core/configs/locale.config';
 import { NavItem } from './nav-item.model';
 import { NavIconComponent } from './nav-icon.component';
+import { ThemeSwitch } from './theme-switch.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NavIconComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NavIconComponent, ThemeSwitch],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

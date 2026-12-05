@@ -14,6 +14,7 @@
         </a>
       }
     </nav>
+    <app-theme-switch />
     <div class="sidebar__footer">
       <span class="sidebar__user"><strong>{{ auth.user()?.displayName }}</strong></span>
       <button type="button" class="logout" (click)="auth.logout()" aria-label="Вийти з акаунту">Вийти</button>
@@ -52,6 +53,7 @@
           <strong>{{ item.label }}</strong>
         </a>
       }
+      <app-theme-switch />
       <div class="mobile-more__footer">
         <span>{{ auth.user()?.displayName }}</span>
         <button type="button" class="logout" (click)="moreOpen.set(false); auth.logout()">Вийти з акаунту</button>
