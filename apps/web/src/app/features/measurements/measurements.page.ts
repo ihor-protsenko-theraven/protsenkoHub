@@ -31,10 +31,11 @@ import {
 } from './measurements.util';
 import { PendingRemoval } from '../../shared/pending-removal';
 import { ToastService } from '../../core/toast/toast.service';
+import { GrowthChart } from './growth-chart.component';
 
 @Component({
   selector: 'app-measurements-page',
-  imports: [DatePipe, FormField, Loader],
+  imports: [DatePipe, FormField, GrowthChart, Loader],
   providers: [MeasurementsService],
   templateUrl: './measurements.page.html',
   styleUrl: './measurements.page.scss',

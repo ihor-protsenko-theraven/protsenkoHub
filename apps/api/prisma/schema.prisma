@@ -20,6 +20,12 @@ enum TaskStatus {
   DONE
 }
 
+/// Стать потрібна лише для норм росту ВООЗ, які різні для дівчаток і хлопчиків.
+enum ChildSex {
+  GIRL
+  BOY
+}
+
 enum ContactCategory {
   DOCTOR
   TUTOR
@@ -248,6 +254,7 @@ model ChildProfile {
   householdId String    @unique
   name        String
   birthDate   DateTime?
+  sex         ChildSex?
   updatedById String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

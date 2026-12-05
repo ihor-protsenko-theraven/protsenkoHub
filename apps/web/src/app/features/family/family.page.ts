@@ -38,6 +38,7 @@ export class FamilyPage {
     return {
       name: child?.name ?? '',
       birthDate: child?.birthDate ?? '',
+      sex: child?.sex ?? '',
     };
   });
   readonly childForm = form(this.childModel, (path) => {
@@ -69,6 +70,7 @@ export class FamilyPage {
       .saveChild({
         name: draft.name.trim(),
         birthDate: draft.birthDate.trim(),
+        ...(draft.sex ? { sex: draft.sex } : {}),
       })
       .subscribe({
         next: () => {

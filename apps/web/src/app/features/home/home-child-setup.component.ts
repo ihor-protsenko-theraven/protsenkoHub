@@ -26,7 +26,7 @@ export class HomeChildSetup {
   readonly today = new Date().toISOString().slice(0, 10);
   readonly model = linkedSignal<ChildProfileForm>(() => {
     const name = this.profile()?.babyName ?? '';
-    return { name: name === HOME_CHILD_PLACEHOLDER_NAME ? '' : name, birthDate: '' };
+    return { name: name === HOME_CHILD_PLACEHOLDER_NAME ? '' : name, birthDate: '', sex: '' };
   });
   readonly childForm = form(this.model, (path) => {
     required(path.name);
@@ -45,7 +45,7 @@ export class HomeChildSetup {
     this.busy.set(true);
     this.error.set('');
     const value = this.model();
-    this.home.saveChild({ name: value.name.trim(), birthDate: value.birthDate })
+    this.home.saveChild({ name: value.name.trim(), birthDate: value.birthDate, ...(value.sex ? { sex: value.sex } : {}) })
       .pipe(finalize(() => this.busy.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({ error: () => this.error.set('Не вдалося зберегти. Перевірте з’єднання й спробуйте ще раз.') });
   }

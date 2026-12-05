@@ -17,6 +17,7 @@ const testFeed: MeasurementsFeed = {
     id: 'child-1',
     name: 'Соломія',
     birthDate: '2026-01-01',
+    sex: 'GIRL',
   },
   measurements: [
     {
@@ -115,7 +116,7 @@ describe('MeasurementsPage', () => {
 
   it('renders empty state when there are no measurements', async () => {
     const emptyFeed: MeasurementsFeed = {
-      child: {id: 'child-1', name: 'Малюк', birthDate: null},
+      child: {id: 'child-1', name: 'Малюк', birthDate: null, sex: null},
       measurements: [],
     };
     const {fixture} = setup(emptyFeed);

@@ -73,6 +73,7 @@ describe('MeasurementsService', () => {
       id: 'child-1',
       name: 'Соломія',
       birthDate: '2026-05-15',
+      sex: null,
     });
     expect(result.measurements).toHaveLength(1);
     expect(result.measurements[0].weightKg).toBe(8.5);

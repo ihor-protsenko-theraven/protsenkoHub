@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/configs/api.config';
-import type { FamilyOverview } from './family.model';
+import type { ChildProfilePayload, FamilyOverview } from './family.model';
 
 @Injectable()
 export class FamilyService {
@@ -12,10 +12,7 @@ export class FamilyService {
     withCredentials: true,
   }));
 
-  saveChild(payload: {
-    name: string;
-    birthDate: string;
-  }): Observable<{
+  saveChild(payload: ChildProfilePayload): Observable<{
     id: string;
     name: string;
     birthDate: string | null;

@@ -76,6 +76,7 @@ describe('InvitationService', () => {
       id: 'child-1',
       name: 'Марко',
       birthDate: '2026-06-15',
+      sex: null,
     });
     await expect(
       service.saveFamilyChild(parent, {

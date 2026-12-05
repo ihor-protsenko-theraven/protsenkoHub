@@ -123,6 +123,12 @@
   }
 
   <!-- History & Records Section -->
+  <app-growth-chart
+    [childName]="child()?.name ?? ''"
+    [birthDate]="child()?.birthDate ?? null"
+    [sex]="child()?.sex ?? null"
+    [measurements]="enrichedMeasurements()" />
+
   <section class="measurements-history" aria-labelledby="history-title">
     <div class="history-header">
       <h2 id="history-title" class="history-title">Історія вимірювань</h2>

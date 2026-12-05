@@ -22,11 +22,11 @@ describe('FamilyPage child profile', () => {
       ],
     });
     const page = TestBed.runInInjectionContext(() => new FamilyPage());
-    page.childModel.set({ name: 'Соломія', birthDate: '2025-01-01' });
+    page.childModel.set({ name: 'Соломія', birthDate: '2025-01-01', sex: 'GIRL' });
 
     page.saveChild();
 
-    expect(saveChild).toHaveBeenCalledWith({ name: 'Соломія', birthDate: '2025-01-01' });
+    expect(saveChild).toHaveBeenCalledWith({ name: 'Соломія', birthDate: '2025-01-01', sex: 'GIRL' });
     expect(reload).toHaveBeenCalledTimes(1);
     expect(refreshNativeWidget).toHaveBeenCalledTimes(1);
   });

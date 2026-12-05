@@ -7,7 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
 import type { FeedingRecord } from '../feeding/feeding.model';
 import type { ShoppingItem } from '../shopping/shopping.model';
 import { parseQuickShoppingItem } from '../shopping/shopping-quick-add.util';
-import type { ChildProfileForm } from '../family/family.model';
+import type { ChildProfilePayload } from '../family/family.model';
 import { HomeShoppingItem, HomeSnapshot } from './home.model';
 
 @Injectable()
@@ -23,7 +23,7 @@ export class HomeService {
   }) : undefined);
 
   /** Профіль дитини потрібен сну, прикорму й одягу: зберігаємо його один раз з головної. */
-  saveChild(payload: ChildProfileForm) {
+  saveChild(payload: ChildProfilePayload) {
     return this.api
       .put<{ id: string }>('/auth/family/child', payload)
       .pipe(tap(() => this.snapshot.reload()));
