@@ -174,3 +174,62 @@ test('an unlinked API keeps the hourly safety recheck', async (t) => {
   }
   assert.equal(fetch.mock.callCount(), 24);
 });
+
+test('keep-awake pings /health once per interval without touching the reminder schedule', async (t) => {
+  const store = new Map([['sleep-reminder-schedule', JSON.stringify({
+    nextReminderAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+    checkedAt: Date.now(),
+    dirty: false,
+  })]]);
+  const kv = {
+    async get(key, type) {
+      const value = store.get(key) ?? null;
+      return value !== null && type === 'json' ? JSON.parse(value) : value;
+    },
+    async put(key, value) { store.set(key, value); },
+  };
+  const urls = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    urls.push(String(url));
+    return { ok: true, status: 200, async json() { return { ok: true }; } };
+  });
+  const env = {
+    APP_ORIGIN: 'https://family.example',
+    CRON_SECRET: 'test-secret',
+    REMINDER_SCHEDULE: kv,
+    KEEP_AWAKE_MINUTES: '10',
+  };
+  const schedule = store.get('sleep-reminder-schedule');
+
+  await worker.scheduled({}, env);
+  await worker.scheduled({}, env);
+  assert.deepEqual(urls, ['https://family.example/api/v1/health']);
+  assert.equal(store.get('sleep-reminder-schedule'), schedule);
+
+  store.set('keep-awake', JSON.stringify({ pingedAt: Date.now() - 10 * 60_000 }));
+  await worker.scheduled({}, env);
+  assert.equal(urls.length, 2);
+});
+
+test('a failed keep-awake ping does not stop reminder dispatch', async (t) => {
+  const store = new Map();
+  const kv = {
+    async get(key, type) {
+      const value = store.get(key) ?? null;
+      return value !== null && type === 'json' ? JSON.parse(value) : value;
+    },
+    async put(key, value) { store.set(key, value); },
+  };
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async (url) => String(url).endsWith('/health')
+    ? { ok: false, status: 503 }
+    : { ok: true, status: 200, async json() { return { nextReminderAt: null }; } });
+
+  await worker.scheduled({}, {
+    APP_ORIGIN: 'https://family.example',
+    CRON_SECRET: 'test-secret',
+    REMINDER_SCHEDULE: kv,
+    KEEP_AWAKE_MINUTES: '10',
+  });
+  assert.equal(JSON.parse(store.get('sleep-reminder-schedule')).dirty, false);
+});

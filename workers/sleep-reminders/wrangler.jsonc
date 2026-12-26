@@ -6,7 +6,8 @@
   "preview_urls": false,
   "vars": {
     "APP_ORIGIN": "https://protsenko-hub-i5bh.onrender.com",
-    "REMINDER_MODE": "cron"
+    "REMINDER_MODE": "cron",
+    "KEEP_AWAKE_MINUTES": "10"
   },
   "durable_objects": {
     "bindings": [{ "name": "REMINDER_ALARM", "class_name": "SleepReminderAlarm" }]
