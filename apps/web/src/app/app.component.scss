@@ -5,8 +5,11 @@
 
 .startup {
   display: grid;
+  align-content: center;
   justify-items: start;
   gap: 1rem;
+  min-height: 100dvh;
+  padding: 1.5rem max(1rem, env(safe-area-inset-left));
 }
 
 .startup > :is(h1, p) {
