@@ -2,10 +2,11 @@
   <main class="page startup" aria-labelledby="startup-title">
     <h1 id="startup-title">protsenkoHub</h1>
     <p role="status">
-      @if (startupFailed()) { Не вдалося підключитися до сервера. }
-      @else { Підключаємося до сервера… }
+      @if (startupFailed()) { {{ copy.failed }} }
+      @else if (slowStart()) { {{ copy.waking }} }
+      @else { {{ copy.connecting }} }
     </p>
-    @if (startupFailed()) {
+    @if (startupFailed() || slowStart()) {
       <button class="button button--secondary" type="button" (click)="retryStartup()">Повторити</button>
     }
   </main>

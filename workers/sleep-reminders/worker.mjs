@@ -5,6 +5,9 @@ const IDLE_RECHECK_MS = 60 * 60_000;
 const LINKED_IDLE_RECHECK_MS = 6 * 60 * 60_000;
 const REQUEST_TIMEOUT_MS = 75_000;
 const MAX_RETRY_MS = 60 * 60_000;
+const KEEP_AWAKE_KEY = 'keep-awake';
+// Render free засинає після 15 хв простою; пінг частіше тримає сервер бадьорим.
+const KEEP_AWAKE_TIMEOUT_MS = 75_000;
 
 function failureState(schedule, nowMs) {
   const failures = Math.min((schedule?.failures ?? 0) + 1, 7);
@@ -58,25 +61,58 @@ function constantTimeEquals(a, b) {
   return diff === 0;
 }
 
+/** Пінгує /health раз на KEEP_AWAKE_MINUTES хвилин. Без змінної нічого не робить. */
+async function keepAwake(env, nowMs) {
+  const minutes = Number(env.KEEP_AWAKE_MINUTES);
+  const kv = env.REMINDER_SCHEDULE;
+  if (!Number.isFinite(minutes) || minutes <= 0 || !kv || !env.APP_ORIGIN) return false;
+  const last = await kv.get(KEEP_AWAKE_KEY, 'json');
+  if (typeof last?.pingedAt === 'number' && nowMs - last.pingedAt < minutes * 60_000 - 5_000) return false;
+  // Позначаємо до запиту: наступний щохвилинний cron не дублює пінг, поки сервер прокидається.
+  await kv.put(KEEP_AWAKE_KEY, JSON.stringify({ pingedAt: nowMs }));
+  const origin = new URL(env.APP_ORIGIN);
+  if (origin.protocol !== 'https:') throw new Error('APP_ORIGIN must use HTTPS');
+  const response = await fetch(new URL('/api/v1/health', origin), {
+    method: 'GET',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(KEEP_AWAKE_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`Keep-awake ping returned ${response.status}`);
+  return true;
+}
+
+async function scheduledReminders(_event, env) {
+  if (env.REMINDER_MODE === 'alarm') {
+    await notifyAlarm(env, 'initialize');
+    return;
+  }
+  const nowMs = Date.now();
+  const kv = env.REMINDER_SCHEDULE;
+  if (!kv) throw new Error('REMINDER_SCHEDULE is required in cron mode');
+  const current = await kv.get(SCHEDULE_KEY, 'json');
+  if (!shouldDispatch(current, nowMs)) return;
+  let result;
+  try {
+    result = await dispatch(env);
+  } catch (error) {
+    await kv.put(SCHEDULE_KEY, JSON.stringify(failureState(current, Date.now())));
+    throw error;
+  }
+  await kv.put(SCHEDULE_KEY, JSON.stringify({ ...result, checkedAt: Date.now(), dirty: false }));
+}
+
 export default {
-  async scheduled(_event, env) {
-    if (env.REMINDER_MODE === 'alarm') {
-      await notifyAlarm(env, 'initialize');
-      return;
-    }
-    const nowMs = Date.now();
-    const kv = env.REMINDER_SCHEDULE;
-    if (!kv) throw new Error('REMINDER_SCHEDULE is required in cron mode');
-    const current = await kv.get(SCHEDULE_KEY, 'json');
-    if (!shouldDispatch(current, nowMs)) return;
-    let result;
+  async scheduled(event, env) {
+    // Пінг іде паралельно з нагадуваннями, і його помилка їх не зупиняє.
+    const ping = keepAwake(env, Date.now()).catch((error) => {
+      console.error(String(error));
+      return false;
+    });
     try {
-      result = await dispatch(env);
-    } catch (error) {
-      await kv.put(SCHEDULE_KEY, JSON.stringify(failureState(current, Date.now())));
-      throw error;
+      await scheduledReminders(event, env);
+    } finally {
+      await ping;
     }
-    await kv.put(SCHEDULE_KEY, JSON.stringify({ ...result, checkedAt: Date.now(), dirty: false }));
   },
 
   async fetch(request, env) {
