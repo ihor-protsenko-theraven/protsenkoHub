@@ -7,6 +7,7 @@ import { ContactsService } from './contacts.service';
 import { contactCategoryLabel } from './contacts.util';
 import { PendingRemoval } from '../../shared/pending-removal';
 import { ToastService } from '../../core/toast/toast.service';
+import { AutofocusDirective } from '../../shared/autofocus.directive';
 
 const emptyForm = (): ContactForm => ({
   name: '', category: 'DOCTOR', phone: '', email: '', organization: '', notes: '',
@@ -14,7 +15,7 @@ const emptyForm = (): ContactForm => ({
 
 @Component({
   selector: 'app-contacts-page',
-  imports: [FormField, Loader],
+  imports: [AutofocusDirective, FormField, Loader],
   providers: [ContactsService],
   templateUrl: './contacts.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
