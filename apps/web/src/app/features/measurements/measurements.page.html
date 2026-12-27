@@ -1,14 +1,10 @@
 <section class="page" aria-labelledby="page-title">
   <header class="page-header">
     <div>
-      <span class="eyebrow">Здоров'я та розвиток</span>
       <h1 id="page-title">Вимірювання</h1>
       @if (child(); as currentChild) {
         <p class="page-subtitle">
-          Дитина: <strong>{{ currentChild.name }}</strong>
-          @if (currentChild.birthDate) {
-            <span> (народилася {{ currentChild.birthDate | date:'d MMMM yyyy':'':'uk' }})</span>
-          }
+          <strong>{{ currentChild.name }}</strong>@if (currentChild.birthDate) {, народилася {{ currentChild.birthDate | date:'d MMMM yyyy':'':'uk' }}}
         </p>
       }
     </div>
@@ -176,7 +172,7 @@
 
               <div class="measurement-card__actions">
                   <button
-                    class="button button--quiet button--small"
+                    class="button button--quiet"
                     type="button"
                     title="Редагувати"
                     (click)="edit(item)"
@@ -184,7 +180,7 @@
                     Редагувати
                   </button>
                   <button
-                    class="button button--quiet button--small button--danger-quiet"
+                    class="button button--quiet button--danger-quiet"
                     type="button"
                     title="Видалити"
                     (click)="remove(item.id)"

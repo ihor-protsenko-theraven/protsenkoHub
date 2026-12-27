@@ -17,7 +17,6 @@ const emptyForm = (): ContactForm => ({
   imports: [FormField, Loader],
   providers: [ContactsService],
   templateUrl: './contacts.page.html',
-  styleUrl: './contacts.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactsPage {

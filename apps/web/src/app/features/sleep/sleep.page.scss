@@ -33,6 +33,8 @@
 .schedule { display: grid; gap: .5rem; }
 .schedule article { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem .875rem; border: .0625rem solid var(--line); border-radius: .75rem; background: var(--paper); }
 .schedule article.is-next { background: var(--soft); border-color: var(--warm-strong); }
+.schedule small { margin-left: .375rem; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.sleep-empty { margin: 0 0 1rem; color: var(--muted); }
 .child-context { display: flex; align-items: center; justify-content: space-between; gap: .875rem; padding: .875rem 1.125rem; margin-bottom: .75rem; background: var(--warm); }
 .child-context p { margin: 0; }
 @media (max-width: 40rem) { .reminder-card, .child-context { align-items: stretch; flex-direction: column; } .reminder-card .button { width: 100%; } }

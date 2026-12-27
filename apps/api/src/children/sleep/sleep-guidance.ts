@@ -50,7 +50,6 @@ export function buildSleepGuidance(input: GuidanceInput, includeDetails = true):
     return guidanceWithoutAge(input, includeDetails);
   }
   const ageWeeks = input.ageWeeks;
-  const ageLabel = input.ageLabel;
   const norms = normsForWeeks(ageWeeks);
   const napTarget = normalizeNapTarget(input.napTarget, ageWeeks);
   const rhythm = {
@@ -204,7 +203,7 @@ export function buildSleepGuidance(input: GuidanceInput, includeDetails = true):
     );
     return {
       ...base,
-      headline: `Поки немає записів. Для віку «${ageLabel}» перше вікно неспання близько ${formatMinutes(windowAt(norms, 0))}.`,
+      headline: `Записів ще немає. У цьому віці дитина зазвичай не спить ${formatMinutes(windowAt(norms, 0))} після пробудження.`,
       detail: G.copy.emptyDetail,
       ...rhythm,
       nextSleepAt: null,

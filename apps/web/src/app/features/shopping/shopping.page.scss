@@ -99,7 +99,7 @@
 @media (max-width: 43.75rem) {
   .shopping-add { position: sticky; top: 3.5rem; z-index: 10; padding-block: .375rem; }
   .shopping-shortcuts .button { flex: 1; padding-inline: .75rem; }
-  .shopping-toolbar { flex-wrap: nowrap; padding: .5rem; gap: .5rem; .field > span { display: none; } .field--filter { flex: 0 1 48%; } }
+  .shopping-toolbar { flex-wrap: nowrap; gap: .5rem; .field > span { display: none; } .field--filter { flex: 0 1 48%; } }
   .shopping-group { padding: .875rem .75rem; &__summary .button { padding-inline: .875rem; } }
   .shopping-item {
     grid-template-columns: minmax(0, 1fr) 2.75rem;

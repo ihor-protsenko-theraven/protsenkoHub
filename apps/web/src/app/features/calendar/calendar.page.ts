@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
@@ -9,6 +9,7 @@ import { CalendarEvent, CalendarEventForm, CalendarEventPayload, EventStatus, Ca
 import { eventStatusLabel, eventStatusNotice } from './calendar-status.util';
 import { CalendarService } from './calendar.service';
 import { applyCalendarTemplate } from './calendar-template.util';
+import { formatEventRange } from './calendar-range.util';
 import { CALENDAR_TEMPLATES } from './calendar.config';
 import { PendingRemoval } from '../../shared/pending-removal';
 import { ToastService } from '../../core/toast/toast.service';
@@ -17,13 +18,14 @@ const emptyForm = (): CalendarEventForm => ({ title: '', notes: '', startsAt: ''
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [DatePipe, FormField, HistoryPanel, Loader, NgTemplateOutlet],
+  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet],
   providers: [CalendarService],
   templateUrl: './calendar.page.html',
   styleUrl: './calendar.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarPage {
+  protected readonly eventRange = (event: CalendarEvent) => formatEventRange(event.startsAt, event.endsAt);
   private readonly route = inject(ActivatedRoute);
   readonly data = inject(CalendarService);
   readonly events = this.data.events;

@@ -63,7 +63,7 @@
   }
 
   @if (availableItems().length) {
-    <div class="panel toolbar shopping-toolbar">
+    <div class="toolbar shopping-toolbar">
       <label class="field field--search"><span>Пошук</span><input type="search" aria-label="Пошук покупки" placeholder="Пошук покупки" autocomplete="off" [formField]="filterForm.search"></label>
       @if (categories().length) {
         <label class="field field--filter"><span>Категорія</span><select aria-label="Категорія" [formField]="filterForm.category"><option value="">Категорія</option>@for (name of categories(); track name) { <option [value]="name">{{ name }}</option> }</select></label>

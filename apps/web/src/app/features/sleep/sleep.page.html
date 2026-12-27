@@ -1,9 +1,6 @@
 <section class="page" aria-labelledby="page-title">
   <header class="page-header">
-    <div>
-      <span class="eyebrow">{{ snapshot()?.profile?.babyName || 'Дитина' }}</span>
-      <h1 id="page-title">Сон</h1>
-    </div>
+    <h1 id="page-title">Сон</h1>
   </header>
 
   @if (notice()) { <p class="message message--success" role="status">{{ notice() }}</p> }
@@ -77,7 +74,7 @@
         }
         <p class="page-subtitle">Не спить <app-sleep-timer mode="awake" [startedAt]="sleep.awakeSince" [offset]="clockOffset()" /></p>
       } @else {
-        <span class="eyebrow">{{ sleep.awakeSince ? 'Не спить' : 'Ще немає запису' }}</span>
+        @if (sleep.awakeSince) { <span class="eyebrow">Не спить</span> }
         <h2 id="tracker-title" class="timer timer--text">
           @if (sleep.profile.birthDate) { {{ sleep.headline }} }
           @else { {{ sleep.awakeSince ? 'Готові до наступного сну' : 'Запишіть перший сон' }} }
@@ -121,7 +118,7 @@
             <button class="button button--secondary" type="button" [disabled]="busy()" (click)="stop(wakeAt() || undefined)">Завершити</button>
           }
         } @else {
-          <button class="button button--primary" type="button" [disabled]="busy()" (click)="start()">Старт сну</button>
+          <button class="button button--primary" type="button" [disabled]="busy()" (click)="start()">Почати сон</button>
           @if (latestSavedSession()) {
             <button class="button button--secondary" type="button" [disabled]="busy() || syncPending() || !continuableSession()" (click)="continueSaved()">Продовжити останній сон</button>
           }
@@ -207,6 +204,7 @@
 
     <section class="panel block" aria-labelledby="today-title">
       <div class="section-heading"><h2 id="today-title">Сьогодні</h2><span>{{ minutes(sleep.stats.todaySleepMin) }}</span></div>
+      <p class="field-help">Денних снів: {{ sleep.stats.todayNapCount }}.@if (sleep.profile.birthDate) { За останню добу {{ minutes(sleep.stats.last24hSleepMin) }} із норми ~{{ minutes(sleep.stats.targetSleepMin) }}.}</p>
       <div class="day-track">
         @for (block of sleep.todayBlocks; track block.id) {
           <span class="day-track__block" [class.is-night]="block.kind === 'NIGHT'" [style.left.%]="block.left" [style.width.%]="block.width" [title]="block.label"></span>
@@ -234,7 +232,7 @@
         <div class="schedule">
           @for (item of sleep.schedule; track item.label + item.clock; let first = $first) {
             <article [class.is-next]="first">
-              <strong>{{ first ? 'Далі · ' + item.label : item.label }}</strong>
+              <strong>{{ item.label }}@if (first) { <small>далі</small> }</strong>
               <span>{{ item.clock }}</span>
             </article>
           }
@@ -242,11 +240,6 @@
       }
     </section>
     }
-
-    <div class="chips">
-      <span class="badge">24 год: {{ minutes(sleep.stats.last24hSleepMin) }}@if (sleep.profile.birthDate) { / {{ minutes(sleep.stats.targetSleepMin) }} }</span>
-      <span class="badge">Денних сьогодні: {{ sleep.stats.todayNapCount }}</span>
-    </div>
 
     <div class="section-heading">
       <h2>Записи за {{ todayLabel() }}</h2>
@@ -279,7 +272,7 @@
     }
 
     @if (!sessionsByDay().today.length) {
-      <div class="panel state"><h2>Сьогодні ще немає записів</h2><p>Коли дитина засне, натисніть «Старт сну».</p></div>
+      <p class="sleep-empty">Записів за цей день ще немає. Коли дитина засне, натисніть «Почати сон».</p>
     } @else {
       <div class="list">
         @for (session of sessionsByDay().today; track session.id) {

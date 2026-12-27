@@ -65,7 +65,7 @@
     </section>
   }
 
-  <div class="panel toolbar task-toolbar">
+  <div class="toolbar task-toolbar">
     <label class="field field--search">
       <span class="sr-only">Пошук задач</span>
       <input type="search" placeholder="Пошук: назва або нотатки" [value]="search()" (input)="search.set($any($event.target).value)">
@@ -80,9 +80,6 @@
 
   <div class="section-heading">
     <h2>Задачі</h2>
-    @if (tasks.hasValue() && !tasks.isLoading() && !tasks.error()) {
-      <span>Показано: {{ openTasks().length }}</span>
-    }
   </div>
 
   @if (tasks.isLoading()) {

@@ -288,13 +288,10 @@ a {
 
 .toolbar {
   display: flex;
-  gap: .75rem;
+  gap: .5rem;
   flex-wrap: wrap;
   align-items: flex-end;
-  padding: .875rem 1rem;
   margin-bottom: 1.25rem;
-  background: color-mix(in srgb, var(--surface) 82%, var(--soft));
-  border-radius: var(--radius-lg);
 }
 
 .field {
@@ -646,7 +643,10 @@ a {
 .hit-area::after {
   content: '';
   position: absolute;
-  inset: -.5rem -.25rem;
+  inset-inline: -.25rem;
+  top: 50%;
+  height: max(100%, 2.75rem);
+  transform: translateY(-50%);
 }
 
 .fold .field,
@@ -735,9 +735,6 @@ a {
     justify-content: flex-start;
     padding-top: .75rem;
     border-top: .0625rem solid var(--line);
-  }
-  .toolbar {
-    padding: .75rem;
   }
   .form-panel {
     padding: 1rem;
