@@ -903,6 +903,22 @@ a {
   background: color-mix(in srgb, var(--danger) 14%, var(--surface));
 }
 
+/* Ряд швидких варіантів-чипів: шаблони подій, «N хв тому». */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.chip-row .badge {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  font-size: .88rem;
+  cursor: pointer;
+}
+
 /* Головна дія сторінки («Додати …»). На телефоні вона внизу праворуч, під великим пальцем. */
 .page-action__plus {
   display: none;

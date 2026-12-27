@@ -11,6 +11,7 @@ import { HomeService } from './home.service';
 import { SLEEP_OUTBOX } from '../sleep/sleep-outbox.config';
 import { SleepOutboxService } from '../sleep/sleep-outbox.service';
 import { applySleepOutbox } from '../sleep/sleep-outbox.util';
+import { SLEEP_ACTIONS, SLEEP_PAUSE_COPY } from '../sleep/sleep.config';
 
 @Component({
   selector: 'app-home-sleep-card',
@@ -34,6 +35,8 @@ export class HomeSleepCard {
   readonly syncPending = computed(() => this.outbox.pending().length > 0);
   readonly pendingCopy = SLEEP_OUTBOX.copy.pending;
   readonly sleepDuration = formatMinutes;
+  readonly actions = SLEEP_ACTIONS;
+  readonly pauseCopy = SLEEP_PAUSE_COPY;
   private readonly clockOffset = computed(() => {
     const serverNow = this.snapshot.hasValue() ? this.snapshot.value().sleep.serverNow : null;
     return serverNow ? Date.parse(serverNow) - Date.now() : 0;

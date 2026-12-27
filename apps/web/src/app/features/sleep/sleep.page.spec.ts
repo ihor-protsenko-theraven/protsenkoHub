@@ -11,6 +11,7 @@ import { SleepPage } from './sleep.page';
 import { SleepReminderService } from './sleep-reminder.service';
 import { SleepService } from './sleep.service';
 import { SleepTickerService } from './sleep-ticker.service';
+import { SleepOutboxService } from './sleep-outbox.service';
 
 registerLocaleData(localeUk);
 
@@ -136,7 +137,7 @@ describe('SleepPage', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const add = [...root.querySelectorAll<HTMLButtonElement>('button')]
-      .find((button) => button.textContent?.trim() === 'Додати минулу паузу');
+      .find((button) => button.textContent?.trim() === 'Додати пробудження');
     expect(add).toBeTruthy();
     add?.click();
     await fixture.whenStable();
@@ -169,5 +170,79 @@ describe('SleepPage', () => {
     });
     expect(root.textContent).toContain('Паузу додано.');
     expect(root.querySelector('.sleep-hero .saved-pause-form')).toBeNull();
+  });
+
+  describe('one-tap actions', () => {
+    function overview(active: SleepSession | null): SleepOverview {
+      const now = Date.now();
+      return {
+        serverNow: new Date(now).toISOString(), timeZone: 'Europe/Kyiv', historyDays: 7,
+        profile: { babyName: 'Дитина', birthDate: null, ageWeeks: null, ageLabel: null, napTarget: 3, updatedByName: null },
+        active, sessions: [], headline: '', detail: '', nextSleepAt: null, prepareAt: null,
+        expectedWakeAt: null, wakeWindowMin: null, lifeWeek: null, weekNote: null,
+        napTarget: 3, basis: '', signals: [], schedule: [], scheduleNote: null,
+        howItWorks: [], disclaimer: '', suggestedKind: 'NIGHT', activeStale: false,
+        awakeSince: null, todayBlocks: [], week: [],
+        stats: { todaySleepMin: 0, todayNapCount: 0, todayNapMin: 0, todayNightMin: 0,
+          last24hSleepMin: 0, targetSleepMin: 0, sleepDebtMin: 0, weekAvgSleepMin: null,
+          weekAvgNapCount: null, bedtimeClock: null, wakeClock: null,
+          bedtimeSpreadMin: null, longestStretchMin: 0 },
+      };
+    }
+
+    async function render(active: SleepSession | null) {
+      TestBed.configureTestingModule({ imports: [SleepPage], providers: [provideRouter([]), ...sleepOutboxTestProviders()] });
+      TestBed.overrideComponent(SleepPage, {
+        set: {
+          providers: [
+            SleepTickerService,
+            { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), statusCheckFailed: signal(false), fromSnapshot: signal(false), overview: {
+              status: () => 'resolved', hasValue: () => true, value: () => overview(active), reload: vi.fn(),
+            } } },
+            { provide: SleepReminderService, useValue: {
+              supported: () => false, enabled: () => false, busy: () => false,
+              available: () => false, config: { error: () => undefined, isLoading: () => false },
+            } },
+          ],
+        },
+      });
+      const record = vi.spyOn(TestBed.inject(SleepOutboxService), 'record');
+      const fixture = TestBed.createComponent(SleepPage);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      const button = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('.sleep-hero button')]
+        .find((item) => item.textContent?.trim() === text);
+      return { root, record, button };
+    }
+
+    it('starts the suggested kind with one tap and offers the other kind next to it', async () => {
+      const { record, button } = await render(null);
+      expect(button('Денний сон')).toBeTruthy();
+      button('Почати нічний сон')!.click();
+      expect(record).toHaveBeenCalledWith('start', expect.objectContaining({ kind: 'NIGHT', at: undefined }));
+    });
+
+    it('starts the sleep a few minutes back from a chip', async () => {
+      const { record, button } = await render(null);
+      const before = Date.now();
+      button('10 хв тому')!.click();
+      const at = (record.mock.calls[0]![1] as { at: Date }).at.getTime();
+      expect(before - at).toBeGreaterThanOrEqual(10 * 60_000 - 50);
+      expect(before - at).toBeLessThan(10 * 60_000 + 1_000);
+    });
+
+    it('makes waking up the main action and calls a night pause a waking', async () => {
+      const active: SleepSession = {
+        id: 'sleep-1', kind: 'NIGHT', startedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+        endedAt: null, notes: null, startedByName: null, endedByName: null, updatedByName: null, pauses: [],
+      };
+      const { record, button } = await render(active);
+      expect(button('Прокинулась')!.classList).toContain('button--primary');
+      expect(button('Завершити')).toBeUndefined();
+      button('Прокинулась уночі')!.click();
+      expect(record).toHaveBeenCalledWith('pause', expect.anything());
+      button('5 хв тому')!.click();
+      expect(record).toHaveBeenCalledWith('stop', expect.objectContaining({ at: expect.any(Date) }));
+    });
   });
 });

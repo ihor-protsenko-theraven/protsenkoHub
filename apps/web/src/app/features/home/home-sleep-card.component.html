@@ -7,10 +7,8 @@
           class="home-sleep__badge"
           [class.home-sleep__badge--active]="!!overview.active && !isPaused(overview.active)"
           [class.home-sleep__badge--paused]="isPaused(overview.active)">
-          @if (isPaused(overview.active)) {
-            На паузі
-          } @else if (overview.active; as active) {
-            {{ active.kind === 'NIGHT' ? 'Нічний сон' : 'Денний сон' }}
+          @if (overview.active; as active) {
+            {{ isPaused(active) ? pauseCopy[active.kind].caption : actions.other[active.kind] }}
           } @else {
             Не спить
           }
@@ -55,29 +53,33 @@
       <div class="home-sleep__actions">
         @if (overview.active; as active) {
           <button
-            class="button button--primary"
+            class="button"
             type="button"
+            [class.button--primary]="!isPaused(active)"
+            [class.button--secondary]="isPaused(active)"
             (click)="stop()">
-            Прокинулась
+            {{ actions.wake }}
           </button>
           <button
-            class="button button--secondary"
+            class="button"
             type="button"
+            [class.button--primary]="isPaused(active)"
+            [class.button--secondary]="!isPaused(active)"
             (click)="togglePause(active)">
-            {{ isPaused(active) ? 'Продовжити' : 'Пауза' }}
+            {{ isPaused(active) ? pauseCopy[active.kind].resume : pauseCopy[active.kind].pause }}
           </button>
         } @else {
           <button
             class="button button--primary"
             type="button"
             (click)="start(overview.suggestedKind)">
-            {{ overview.suggestedKind === 'NIGHT' ? 'Почати нічний сон' : 'Почати денний сон' }}
+            {{ actions.start[overview.suggestedKind] }}
           </button>
           <button
             class="button button--secondary"
             type="button"
             (click)="start(alternateKind(overview.suggestedKind))">
-            {{ overview.suggestedKind === 'NIGHT' ? 'Денний сон' : 'Нічний сон' }}
+            {{ actions.other[alternateKind(overview.suggestedKind)] }}
           </button>
           @if (!overview.profile.birthDate) {
             <a class="button button--ghost" routerLink="/app/family">Вказати вік</a>

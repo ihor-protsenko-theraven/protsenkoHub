@@ -18,10 +18,11 @@ import {HistoryPanel} from '../../shared/history-panel.component';
 import {Loader} from '../../shared/loader.component';
 import {toLocalDateTime} from '../../shared/date-time.util';
 import {asleepMs, formatMinutes} from './sleep-clock';
-import {SLEEP_UI} from './sleep.config';
+import {SLEEP_ACTIONS, SLEEP_PAUSE_COPY, SLEEP_QUICK_OFFSETS_MIN, SLEEP_UI} from './sleep.config';
 import {isCurrentDaySession} from './sleep-day';
 import {readSleepError} from './sleep-error.util';
-import {sleepKindLabel} from './sleep-kind.util';
+import {nightWakingsSummary, sleepKindLabel} from './sleep-kind.util';
+import {AutofocusDirective} from '../../shared/autofocus.directive';
 import {SavedPauseForm, SleepForm, SleepKind, SleepOverview, SleepPause, SleepPayload, SleepSession, WeekDay,} from './sleep.model';
 import {normalizeSleepOverview} from './sleep-overview.util';
 import {SleepService} from './sleep.service';
@@ -56,7 +57,7 @@ function todayFormatter(timeZone: string): Intl.DateTimeFormat {
 
 @Component({
   selector: 'app-sleep-page',
-  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet, RouterLink, SleepStatus, SleepTimePipe, SleepTimer],
+  imports: [AutofocusDirective, FormField, HistoryPanel, Loader, NgTemplateOutlet, RouterLink, SleepStatus, SleepTimePipe, SleepTimer],
   providers: [SleepService, SleepReminderService, SleepTickerService],
   templateUrl: './sleep.page.html',
   styleUrl: './sleep.page.scss',
@@ -97,16 +98,13 @@ export class SleepPage {
     const serverNow = this.server()?.serverNow;
     return serverNow ? new Date(serverNow).getTime() - Date.now() : 0;
   });
-  readonly kind = linkedSignal<{ activeId: string | null; suggested: SleepKind }, SleepKind>({
-    source: () => ({
-      activeId: this.snapshot()?.active?.id ?? null,
-      suggested: this.snapshot()?.suggestedKind ?? 'NAP',
-    }),
-    computation: (source, previous) =>
-      previous?.source.activeId === source.activeId && previous.source.suggested === source.suggested
-        ? previous.value
-        : source.suggested,
-  });
+  /** Тип сну, який підказує план за часом доби: він стоїть на головній кнопці старту. */
+  readonly suggestedKind = computed<SleepKind>(() => this.snapshot()?.suggestedKind ?? 'NAP');
+  readonly otherKind = computed<SleepKind>(() => (this.suggestedKind() === 'NIGHT' ? 'NAP' : 'NIGHT'));
+  readonly actions = SLEEP_ACTIONS;
+  readonly nightSummary = nightWakingsSummary;
+  /** Слова для перерви: удень «Пауза», уночі «Прокинулась уночі». */
+  readonly pauseCopy = computed(() => SLEEP_PAUSE_COPY[this.snapshot()?.active?.kind ?? 'NAP']);
   readonly backdate = signal('');
   readonly wakeAt = signal('');
   readonly formOpen = signal(false);
@@ -143,7 +141,7 @@ export class SleepPage {
     const sleep = this.snapshot();
     if (!sleep?.active) return null;
     const open = (sleep.active.pauses ?? []).find((pause) => pause.endedAt === null) ?? null;
-    if (open) return {kind: 'paused' as const, caption: 'На паузі', pauseStartedAt: open.startedAt};
+    if (open) return {kind: 'paused' as const, caption: this.pauseCopy().caption, pauseStartedAt: open.startedAt};
     return {
       kind: 'asleep' as const,
       caption: sleep.active.kind === 'NIGHT' ? 'Нічний сон' : 'Денний сон',
@@ -180,6 +178,23 @@ export class SleepPage {
     if (!sleep || sleep.active) return null;
     const latest = sleep.sessions[0];
     return latest?.endedAt ? latest : null;
+  });
+
+  /**
+   * Варіанти «N хв тому», що не налазять на інші записи: старт — не раніше кінця попереднього сну,
+   * пробудження — не раніше початку цього сну чи його останньої перерви.
+   */
+  readonly quickTimes = computed(() => {
+    this.ticker.minute();
+    const sleep = this.snapshot();
+    if (!sleep) return [];
+    const lastPause = sleep.active?.pauses.at(-1);
+    const boundary = sleep.active
+      ? (lastPause?.endedAt ?? lastPause?.startedAt ?? sleep.active.startedAt)
+      : sleep.sessions.find((session) => session.endedAt)?.endedAt ?? null;
+    const now = Date.now() + this.clockOffset();
+    const after = boundary ? new Date(boundary).getTime() : -Infinity;
+    return SLEEP_QUICK_OFFSETS_MIN.filter((minutes) => now - minutes * SLEEP_UI.minuteMs > after);
   });
 
   readonly continuableSession = computed(() => {
@@ -243,10 +258,6 @@ export class SleepPage {
     });
   }
 
-  chooseKind(kind: SleepKind): void {
-    this.kind.set(kind);
-  }
-
   barHeight(day: WeekDay): number {
     const week = this.snapshot()?.week ?? [];
     const scale = day.targetMin > 0
@@ -267,27 +278,33 @@ export class SleepPage {
     return formatMinutes(Math.floor(durationMs / SLEEP_UI.minuteMs));
   }
 
-  start(): void {
+  /** Старт сну; `minutesAgo` — дитина заснула кілька хвилин тому, а не щойно. */
+  start(kind: SleepKind = this.suggestedKind(), minutesAgo?: number): void {
     const raw = this.backdate();
-    const startedAt = raw ? new Date(raw) : null;
+    const startedAt = minutesAgo ? this.minutesAgo(minutesAgo) : raw ? new Date(raw) : null;
     if (startedAt && !Number.isFinite(startedAt.getTime())) {
       this.error.set('Час початку некоректний.');
       return;
     }
     if (this.snapshot()?.active) return;
-    this.outbox.record('start', { kind: this.kind(), at: startedAt ?? undefined, clockOffsetMs: this.clockOffset() });
+    this.outbox.record('start', { kind, at: startedAt ?? undefined, clockOffsetMs: this.clockOffset() });
     this.backdate.set('');
     this.error.set('');
     this.notice.set('Сон розпочато.');
   }
 
-  stop(endedAtRaw?: string): void {
-    const endedAt = endedAtRaw ? new Date(endedAtRaw) : null;
+  stop(endedAtRaw?: string, minutesAgo?: number): void {
+    const endedAt = minutesAgo ? this.minutesAgo(minutesAgo) : endedAtRaw ? new Date(endedAtRaw) : null;
     if (endedAt && !Number.isFinite(endedAt.getTime())) {
       this.error.set('Час пробудження некоректний.');
       return;
     }
-    if (!this.snapshot()?.active) return;
+    const active = this.snapshot()?.active;
+    if (!active) return;
+    if (endedAt && endedAt.getTime() <= new Date(active.startedAt).getTime()) {
+      this.error.set('Сон почався пізніше. Виберіть менше хвилин або вкажіть час вручну.');
+      return;
+    }
     this.outbox.record('stop', { at: endedAt ?? undefined, clockOffsetMs: this.clockOffset() });
     this.wakeAt.set('');
     this.error.set('');
@@ -298,7 +315,7 @@ export class SleepPage {
     if (this.tracker()?.kind === 'paused' || !this.snapshot()?.active) return;
     this.outbox.record('pause', { clockOffsetMs: this.clockOffset() });
     this.error.set('');
-    this.notice.set('Сон на паузі.');
+    this.notice.set(this.pauseCopy().pausedNotice);
   }
 
   resume(): void {
@@ -306,7 +323,11 @@ export class SleepPage {
     this.outbox.record('resume', { clockOffsetMs: this.clockOffset() });
     this.adjust.set(null);
     this.error.set('');
-    this.notice.set('Сон продовжено.');
+    this.notice.set(this.pauseCopy().resumedNotice);
+  }
+
+  private minutesAgo(minutes: number): Date {
+    return new Date(Date.now() - minutes * SLEEP_UI.minuteMs);
   }
 
   continueSaved(): void {
@@ -395,7 +416,7 @@ export class SleepPage {
     const start = new Date(now.getTime() - SLEEP_UI.defaultEditLookbackMs);
     this.editingId.set(null);
     this.model.set({
-      kind: this.kind(),
+      kind: this.suggestedKind(),
       startedAt: toLocalDateTime(start.toISOString()),
       endedAt: toLocalDateTime(now.toISOString()),
       notes: '',
