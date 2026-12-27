@@ -145,7 +145,7 @@ export class HouseholdPushService {
   }
 }
 
-export function sleepKindLabel(kind: SleepKind): string {
+function sleepKindLabel(kind: SleepKind): string {
   switch (kind) {
     case 'NAP':
       return SLEEP_TRACKER.kindLabels.nap;

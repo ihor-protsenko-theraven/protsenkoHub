@@ -8,7 +8,6 @@ export function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-export type { ZonedParts } from './sleep-time.model';
 
 export function zonedParts(date: Date, timeZone: string): ZonedParts {
   const parts = new Intl.DateTimeFormat(HOUSEHOLD.partLocale, {
