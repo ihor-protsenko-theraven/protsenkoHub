@@ -1,14 +1,10 @@
 <section class="page" aria-labelledby="page-title">
   <header class="page-header">
     <div>
-      <span class="eyebrow">Здоров'я та розвиток</span>
       <h1 id="page-title">Вимірювання</h1>
       @if (child(); as currentChild) {
         <p class="page-subtitle">
-          Дитина: <strong>{{ currentChild.name }}</strong>
-          @if (currentChild.birthDate) {
-            <span> (народилася {{ currentChild.birthDate | date:'d MMMM yyyy':'':'uk' }})</span>
-          }
+          <strong>{{ currentChild.name }}</strong>@if (currentChild.birthDate) {, народилася {{ currentChild.birthDate | date:'d MMMM yyyy':'':'uk' }}}
         </p>
       }
     </div>

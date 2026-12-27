@@ -14,27 +14,12 @@
       <button class="button button--quiet" type="button" (click)="showAll.set(true)">Показати все</button>
     </p>
   } @else {
-  <nav class="overview-strip" aria-label="Огляд">
-    <a class="panel overview-tile" routerLink="/app/calendar">
-      <span class="overview-tile__value">{{ eventCount() }}</span>
-      <span>{{ eventCount() === '0' ? 'Подій немає' : 'Події попереду' }}</span>
-    </a>
-    <a class="panel overview-tile" routerLink="/app/children">
-      <span class="overview-tile__value">{{ taskCount() }}</span>
-      <span>{{ taskCount() === '0' ? 'Справ немає' : 'Справи дітей' }}</span>
-    </a>
-    <a class="panel overview-tile" routerLink="/app/shopping">
-      <span class="overview-tile__value">{{ shoppingCount() }}</span>
-      <span>{{ shoppingCount() === '0' ? 'Усе куплено' : 'Треба купити' }}</span>
-    </a>
-  </nav>
-
   <app-home-today [now]="now()" />
 
   <app-home-feeding-card />
 
   <a class="panel home-outfit" routerLink="/app/outfit">
-    <span><strong>Що вдягнути на прогулянку?</strong><small>Одяг за погодою для вашої дитини</small></span>
+    <span><strong>Що вдягнути на прогулянку</strong><small>Одяг за сьогоднішньою погодою</small></span>
     <span aria-hidden="true">›</span>
   </a>
 
@@ -99,7 +84,7 @@
       </div>
       @if (remainingShoppingCount() > 0) {
         <a class="home-shopping__more" routerLink="/app/shopping">
-          Ще {{ remainingShoppingCount() }} у списку покупок →
+          Ще {{ remainingShoppingCount() }} у списку покупок
         </a>
       }
     } @else {

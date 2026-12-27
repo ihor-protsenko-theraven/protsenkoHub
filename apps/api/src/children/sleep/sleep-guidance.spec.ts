@@ -395,7 +395,7 @@ describe('sleep guidance', () => {
 
   it('explains the age norm before any sleep is logged', () => {
     const result = guide(at(2026, 10, 19, 8, 0), []);
-    expect(result.headline).toContain('немає записів');
+    expect(result.headline).toContain('Записів ще немає');
     expect(result.scheduleNote).toContain('07:00');
     expect(result.basis).toBe('age');
   });

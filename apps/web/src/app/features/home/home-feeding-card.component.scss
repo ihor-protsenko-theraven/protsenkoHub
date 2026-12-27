@@ -9,7 +9,8 @@
 .home-feeding__card--introduced, .home-feeding__card--current { background: color-mix(in srgb, var(--soft) 65%, var(--surface)); border-color: var(--sage); }
 .home-feeding__card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .home-feeding__card-head > span:first-child { color: var(--forest); font-size: .82rem; font-weight: 700; }
-.home-feeding ol { margin: .25rem 0 0; padding-left: 1.15rem; color: var(--muted); font-size: .88rem; }
+.home-feeding__guide summary { cursor: pointer; font-weight: 700; color: var(--forest-dark); min-height: 2.75rem; display: flex; align-items: center; }
+.home-feeding ol { margin: 0 0 .25rem; padding-left: 1.15rem; color: var(--muted); font-size: .88rem; }
 .home-feeding li + li { margin-top: .25rem; }
 .home-feeding article strong { font: 700 clamp(1.35rem, 1.9vw, 1.65rem) var(--font-display); letter-spacing: -0.018em; color: var(--ink); }
 .home-feeding em { justify-self: start; padding: .1875rem .5625rem; border-radius: 99rem; background: var(--warm); border: .0625rem solid var(--warm-strong); color: var(--danger); font-size: .75rem; font-style: normal; font-weight: 800; }
@@ -18,5 +19,5 @@
 @media (max-width: 43.75rem) {
   .home-feeding { padding: 1.125rem; }
   .home-feeding__pair { grid-template-columns: 1fr; }
-  .home-feeding > .button, .home-feeding__action { width: 100%; justify-self: stretch; }
+  .home-feeding__action { width: 100%; justify-self: stretch; }
 }

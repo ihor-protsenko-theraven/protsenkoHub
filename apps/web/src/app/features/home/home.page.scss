@@ -11,29 +11,6 @@ h2 {
   margin: 0;
 }
 
-.overview-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .5rem;
-  margin-top: 1rem;
-}
-
-.overview-tile {
-  display: grid;
-  gap: .125rem;
-  padding: .75rem .875rem;
-  text-decoration: none;
-  color: var(--muted);
-  font-size: .8rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.overview-tile__value {
-  font: 700 1.6rem/1 var(--font-display);
-  color: var(--forest-dark);
-}
-
 .home-grid, .home-shopping__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

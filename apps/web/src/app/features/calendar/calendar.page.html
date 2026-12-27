@@ -40,10 +40,10 @@
     </form>
   </section>
 }
-  <div class="panel toolbar">
+  <div class="toolbar">
     <label class="field field--search">
-      <span>Пошук подій</span>
-      <input type="search" placeholder="Назва або нотатки" [value]="search()" (input)="search.set($any($event.target).value)">
+      <span class="sr-only">Пошук подій</span>
+      <input type="search" placeholder="Пошук подій: назва або нотатки" [value]="search()" (input)="search.set($any($event.target).value)">
     </label>
   </div>
   @if (events.isLoading()) {
@@ -86,8 +86,7 @@
       <div class="list-card__main">
         <h3>{{ event.title }}</h3>
         <div class="list-card__meta">
-          <span class="badge">{{ event.startsAt | date:'d MMM y, HH:mm':'':'uk' }}</span>
-          <span>до {{ event.endsAt | date:'d MMM y, HH:mm':'':'uk' }}</span>
+          <span class="badge">{{ eventRange(event) }}</span>
           @if (archived) { <span class="badge">{{ statusLabel('DONE') }}</span> }
         </div>
         @if (event.notes) { <p>{{ event.notes }}</p> }

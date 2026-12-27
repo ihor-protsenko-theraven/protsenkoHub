@@ -52,17 +52,7 @@ export class HomePage {
   readonly togglingItemId = signal<string | null>(null);
   readonly now = toSignal(timer(0, HOME_CLOCK_REFRESH_MS).pipe(map(() => new Date())), { initialValue: new Date() });
   readonly firstName = computed(() => this.auth.user()?.displayName.trim().split(/\s+/)[0] || 'родино');
-  readonly safeEvents = computed(() => this.snapshot.hasValue() ? this.snapshot.value().events : []);
-  readonly safeTasks = computed(() => this.snapshot.hasValue() ? this.snapshot.value().tasks : []);
   readonly safeShopping = computed(() => this.snapshot.hasValue() ? this.snapshot.value().shoppingItems : []);
-  readonly upcoming = computed(() => this.safeEvents()
-    .filter((event) => event.status === 'OPEN' && new Date(event.endsAt).getTime() >= this.now().getTime())
-    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()));
-  readonly openTasks = computed(() => this.safeTasks()
-    .filter((task) => task.status !== 'DONE')
-    .sort((a, b) =>
-      (a.dueAt ? new Date(a.dueAt).getTime() : Infinity) - (b.dueAt ? new Date(b.dueAt).getTime() : Infinity) ||
-      b.priority - a.priority));
   readonly openShopping = computed(() => this.safeShopping().filter((item) => !item.isChecked));
   readonly totals = computed(() => this.snapshot.hasValue() ? this.snapshot.value() : undefined);
   readonly openShoppingCount = computed(() => this.totals()?.shoppingOpenCount ?? this.openShopping().length);
@@ -70,13 +60,6 @@ export class HomePage {
     this.totals()?.shoppingCheckedCount ?? this.safeShopping().filter((item) => item.isChecked).length);
   readonly visibleShopping = computed(() => this.openShopping().slice(0, HOME_SHOPPING_PREVIEW_LIMIT));
   readonly remainingShoppingCount = computed(() => Math.max(0, this.openShoppingCount() - HOME_SHOPPING_PREVIEW_LIMIT));
-  readonly eventCount = computed(() => {
-    const offscreen = (this.totals()?.eventCount ?? this.safeEvents().length) - this.safeEvents().length;
-    return this.countLabel(this.snapshot.isLoading(), !!this.snapshot.error(), this.upcoming().length + offscreen);
-  });
-  readonly taskCount = computed(() => this.countLabel(this.snapshot.isLoading(), !!this.snapshot.error(),
-    this.totals()?.taskCount ?? this.openTasks().length));
-  readonly shoppingCount = computed(() => this.countLabel(this.snapshot.isLoading(), !!this.snapshot.error(), this.openShoppingCount()));
 
   setQuickItemName(event: Event): void {
     const target = event.target;
@@ -112,11 +95,5 @@ export class HomePage {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({ error: () => undefined });
-  }
-
-  private countLabel(loading: boolean, error: boolean, count: number): string {
-    if (loading) return '…';
-    if (error) return '—';
-    return String(count);
   }
 }

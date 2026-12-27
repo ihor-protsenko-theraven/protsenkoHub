@@ -16,7 +16,8 @@ h2 { margin: 0; font: 700 1.45rem var(--font-display); }
 .choice-group { display: flex; flex-wrap: wrap; gap: .5rem; }
 .choice-group button { min-height: 44px; padding: .55rem .875rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--forest-dark); font-weight: 700; }
 .choice-group button[aria-pressed='true'] { background: var(--forest); color: var(--surface); border-color: var(--forest); }
-.outing-panel .field-help { margin: .625rem 0 1rem; text-transform: capitalize; }
+.outing-panel .field-help { margin: .625rem 0 1rem; }
+.outing-panel .field-help::first-letter { text-transform: uppercase; }
 .empty-advice p { max-width: 52ch; }
 .advice-card { border-color: var(--warm-strong); }
 .advice-card__intro { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }

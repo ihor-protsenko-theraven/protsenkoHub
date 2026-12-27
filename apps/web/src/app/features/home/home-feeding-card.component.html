@@ -17,21 +17,17 @@
       <p class="home-feeding__note">Спочатку додайте дитину в розділі «Родина».</p>
       <a class="button button--secondary" routerLink="/app/family">Відкрити родину</a>
     } @else {
-      <p class="home-feeding__note">
-        Для {{ feeding.child.name }}.
-        @if (feeding.child.ageMonths === null) {
-          Дата народження не вказана, тож черга йде за порядком довідника.
-        }
-      </p>
+      @if (feeding.child.ageMonths === null) {
+        <p class="home-feeding__note">Дата народження не вказана, тож черга йде за порядком довідника.</p>
+      }
       <div class="home-feeding__pair">
         @if (feeding.introduced; as introduced) {
           <article class="home-feeding__card home-feeding__card--introduced">
             <div class="home-feeding__card-head">
               <span>Введено</span>
-              <span class="badge">✓ Введено</span>
             </div>
             <strong>{{ introduced.name }}</strong>
-            <small>{{ introduced.categoryName }} · {{ allowedFrom(introduced.allowedFromAgeMonths) }}</small>
+            <small>{{ introduced.categoryName }}, {{ allowedFrom(introduced.allowedFromAgeMonths) }}</small>
             @if (introduced.isAllergen) {
               <em>Алерген</em>
             }
@@ -43,20 +39,20 @@
             @if (feeding.next; as next) {
               <strong>{{ next.name }}</strong>
               <small>
-                {{ next.categoryName }} · {{ allowedFrom(next.allowedFromAgeMonths) }}
-                @if (laterThanChild(next, feeding.child.ageMonths)) {
-                  · ще за віком
-                }
+                {{ next.categoryName }}, {{ allowedFrom(next.allowedFromAgeMonths) }}@if (laterThanChild(next, feeding.child.ageMonths)) {, ще за віком}
               </small>
               @if (next.isAllergen) {
                 <em>Алерген</em>
               }
               @if (guideSteps(next.preparationGuide).length) {
-                <ol>
-                  @for (step of guideSteps(next.preparationGuide); track $index) {
-                    <li>{{ step }}</li>
-                  }
-                </ol>
+                <details class="home-feeding__guide">
+                  <summary>Як приготувати</summary>
+                  <ol>
+                    @for (step of guideSteps(next.preparationGuide); track $index) {
+                      <li>{{ step }}</li>
+                    }
+                  </ol>
+                </details>
               }
               <button
                 class="button button--primary home-feeding__action"
@@ -77,16 +73,19 @@
             </div>
             @if (feeding.current; as current) {
               <strong>{{ current.name }}</strong>
-              <small>{{ current.categoryName }} · {{ allowedFrom(current.allowedFromAgeMonths) }}</small>
+              <small>{{ current.categoryName }}, {{ allowedFrom(current.allowedFromAgeMonths) }}</small>
               @if (current.isAllergen) {
                 <em>Алерген</em>
               }
               @if (guideSteps(current.preparationGuide).length) {
-                <ol>
-                  @for (step of guideSteps(current.preparationGuide); track $index) {
-                    <li>{{ step }}</li>
-                  }
-                </ol>
+                <details class="home-feeding__guide">
+                  <summary>Як приготувати</summary>
+                  <ol>
+                    @for (step of guideSteps(current.preparationGuide); track $index) {
+                      <li>{{ step }}</li>
+                    }
+                  </ol>
+                </details>
               }
               <button
                 class="button button--primary home-feeding__action"
@@ -110,10 +109,7 @@
             @if (feeding.next; as next) {
               <strong>{{ next.name }}</strong>
               <small>
-                {{ next.categoryName }} · {{ allowedFrom(next.allowedFromAgeMonths) }}
-                @if (laterThanChild(next, feeding.child.ageMonths)) {
-                  · ще за віком
-                }
+                {{ next.categoryName }}, {{ allowedFrom(next.allowedFromAgeMonths) }}@if (laterThanChild(next, feeding.child.ageMonths)) {, ще за віком}
               </small>
               @if (next.isAllergen) {
                 <em>Алерген</em>
@@ -125,7 +121,6 @@
           </article>
         }
       </div>
-      <a class="button button--secondary" routerLink="/app/feeding">Відкрити прикорм</a>
     }
   }
 </section>
