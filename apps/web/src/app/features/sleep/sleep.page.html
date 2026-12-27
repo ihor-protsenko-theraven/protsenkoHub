@@ -45,7 +45,7 @@
           <app-sleep-timer mode="asleep" [startedAt]="sleep.active.startedAt" [pauses]="sleep.active.pauses" [offset]="clockOffset()" />
         </h2>
         @if (tracker()?.kind === 'paused') {
-          <p class="pause-timer">Пауза триває <app-sleep-timer mode="paused" [startedAt]="tracker()?.pauseStartedAt ?? null" [offset]="clockOffset()" /></p>
+          <p class="pause-timer">{{ pauseCopy().running }} <app-sleep-timer mode="paused" [startedAt]="tracker()?.pauseStartedAt ?? null" [offset]="clockOffset()" /></p>
         }
         <p class="page-subtitle">
           Старт {{ sleep.active.startedAt | sleepTime:sleep.timeZone }}
@@ -56,7 +56,7 @@
             @for (pause of sleep.active.pauses; track pause.id) {
               <li>
                 <span>
-                  Пауза {{ pause.startedAt | sleepTime:sleep.timeZone }}
+                  {{ pauseCopy().item }} {{ pause.startedAt | sleepTime:sleep.timeZone }}
                   @if (pause.endedAt) { – {{ pause.endedAt | sleepTime:sleep.timeZone }} } @else { · зараз }
                 </span>
                 @if (!syncPending()) {
@@ -84,20 +84,6 @@
         }
       }
 
-      @if (!sleep.active) {
-        <div class="kind-toggle" role="group" aria-label="Тип сну">
-          <button type="button" [attr.aria-pressed]="kind() === 'NAP'" (click)="chooseKind('NAP')">Денний</button>
-          <button type="button" [attr.aria-pressed]="kind() === 'NIGHT'" (click)="chooseKind('NIGHT')">Ніч</button>
-        </div>
-        <details class="fold">
-          <summary>Дитина заснула раніше</summary>
-          <label class="field">
-            <span>Фактичний початок</span>
-            <input type="datetime-local" [value]="backdate()" (input)="backdate.set($any($event.target).value)">
-          </label>
-        </details>
-      }
-
       @if (sleep.activeStale) {
         <div class="stale">
           <p>Сон триває незвично довго. Уточніть час пробудження, щоб врахувати його в плані.</p>
@@ -111,19 +97,40 @@
       <div class="hero-actions">
         @if (sleep.active) {
           @if (tracker()?.kind === 'paused') {
-            <button class="button button--primary" type="button" [disabled]="busy()" (click)="resume()">Продовжити</button>
-            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="stop(wakeAt() || undefined)">Завершити</button>
+            <button class="button button--primary" type="button" [disabled]="busy()" (click)="resume()">{{ pauseCopy().resume }}</button>
+            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="stop(wakeAt() || undefined)">{{ actions.wake }}</button>
           } @else {
-            <button class="button button--primary" type="button" [disabled]="busy()" (click)="pause()">Пауза</button>
-            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="stop(wakeAt() || undefined)">Завершити</button>
+            <button class="button button--primary" type="button" [disabled]="busy()" (click)="stop(wakeAt() || undefined)">{{ actions.wake }}</button>
+            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="pause()">{{ pauseCopy().pause }}</button>
           }
         } @else {
-          <button class="button button--primary" type="button" [disabled]="busy()" (click)="start()">Почати сон</button>
-          @if (latestSavedSession()) {
-            <button class="button button--secondary" type="button" [disabled]="busy() || syncPending() || !continuableSession()" (click)="continueSaved()">Продовжити останній сон</button>
-          }
+          <button class="button button--primary" type="button" [disabled]="busy()" (click)="start(suggestedKind())">{{ actions.start[suggestedKind()] }}</button>
+          <button class="button button--secondary" type="button" [disabled]="busy()" (click)="start(otherKind())">{{ actions.other[otherKind()] }}</button>
         }
       </div>
+
+      @if (!sleep.activeStale && quickTimes().length) {
+        <div class="chip-row" role="group" [attr.aria-label]="sleep.active ? 'Прокинулась кілька хвилин тому' : 'Заснула кілька хвилин тому'">
+          <span>{{ sleep.active ? 'Прокинулась' : 'Заснула' }}</span>
+          @for (offset of quickTimes(); track offset) {
+            <button class="badge" type="button" [disabled]="busy()"
+              (click)="sleep.active ? stop(undefined, offset) : start(suggestedKind(), offset)">{{ offset }} хв тому</button>
+          }
+        </div>
+      }
+
+      @if (!sleep.active) {
+        <details class="fold">
+          <summary>Інший час</summary>
+          <label class="field">
+            <span>Дитина заснула о</span>
+            <input type="datetime-local" [value]="backdate()" (input)="backdate.set($any($event.target).value)">
+          </label>
+        </details>
+        @if (latestSavedSession()) {
+          <button class="button button--quiet" type="button" [disabled]="busy() || syncPending() || !continuableSession()" (click)="continueSaved()">Продовжити останній сон</button>
+        }
+      }
 
       @if (latestSavedSession() && !continuableSession()) {
         <p class="field-help">Цей сон уже не можна продовжити: один запис обмежений 16 годинами від початку. Почніть новий сон.</p>
@@ -134,7 +141,7 @@
           <summary>Виправити запис</summary>
           <div class="hero-actions">
             <button class="button button--secondary" type="button" [disabled]="busy()" (click)="openStartAdjust()">Змінити початок</button>
-            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="openSavedPause(sleep.active)">Додати минулу паузу</button>
+            <button class="button button--secondary" type="button" [disabled]="busy()" (click)="openSavedPause(sleep.active)">Додати {{ pauseCopy().item.toLocaleLowerCase('uk') }}</button>
           </div>
         </details>
       }
@@ -144,10 +151,11 @@
       }
 
       @if (adjust() === 'start') {
-        <div class="adjust">
+        <div class="sheet-backdrop" aria-hidden="true" (click)="closeAdjust()"></div>
+        <div class="adjust panel form-sheet" (keydown.escape)="closeAdjust()">
           <label class="field">
             <span>Початок сну</span>
-            <input type="datetime-local" [value]="adjustTime()" (input)="adjustTime.set($any($event.target).value)">
+            <input appAutofocus type="datetime-local" [value]="adjustTime()" (input)="adjustTime.set($any($event.target).value)">
           </label>
           <div class="hero-actions">
             <button class="button button--primary" type="button" [disabled]="busy()" (click)="saveAdjust()">Зберегти</button>
@@ -156,14 +164,15 @@
         </div>
       }
       @if (adjust() === 'pause') {
-        <div class="adjust">
+        <div class="sheet-backdrop" aria-hidden="true" (click)="closeAdjust()"></div>
+        <div class="adjust panel form-sheet" (keydown.escape)="closeAdjust()">
           <label class="field">
-            <span>Початок паузи</span>
-            <input type="datetime-local" [value]="adjustTime()" (input)="adjustTime.set($any($event.target).value)">
+            <span>{{ pauseCopy().item }}: початок</span>
+            <input appAutofocus type="datetime-local" [value]="adjustTime()" (input)="adjustTime.set($any($event.target).value)">
           </label>
           @if (pauseClosed()) {
             <label class="field">
-              <span>Кінець паузи</span>
+              <span>{{ pauseCopy().item }}: кінець</span>
               <input type="datetime-local" [value]="pauseEndTime()" (input)="pauseEndTime.set($any($event.target).value)">
             </label>
           }
@@ -175,36 +184,12 @@
       }
     </section>
 
-    @if (!nativePlatform) {
-    <section class="panel reminder-card" aria-labelledby="reminder-title">
-      <div>
-        <h2 id="reminder-title">Сповіщення</h2>
-        @if (reminders.enabled()) {
-          <p>Увімкнено на цьому пристрої.</p>
-        } @else {
-          <p>Про наступний сон за 20 і 10 хвилин, про події календаря за день і за годину, а також про зміни другого з батьків.</p>
-        }
-        @if (!reminders.supported()) {
-          <p class="field-help">Для push-сповіщень установіть PWA на головний екран і відкрийте його через HTTPS.</p>
-        } @else if (reminders.config.error()) {
-          <p class="field-help">Не вдалося перевірити налаштування сповіщень.</p>
-        } @else if (!reminders.config.isLoading() && !reminders.available()) {
-          <p class="field-help">Серверні сповіщення ще не налаштовані.</p>
-        }
-      </div>
-      @if (reminders.enabled()) {
-        <button class="button button--secondary" type="button" [disabled]="reminders.busy()" (click)="reminders.disable()">Вимкнути</button>
-      } @else {
-        <button class="button button--primary" type="button"
-          [disabled]="reminders.busy() || !reminders.supported() || !reminders.available()"
-          (click)="reminders.enable()">Увімкнути</button>
-      }
-    </section>
-    }
-
-    <section class="panel block" aria-labelledby="today-title">
-      <div class="section-heading"><h2 id="today-title">Сьогодні</h2><span>{{ minutes(sleep.stats.todaySleepMin) }}</span></div>
-      <p class="field-help">Денних снів: {{ sleep.stats.todayNapCount }}.@if (sleep.profile.birthDate) { За останню добу {{ minutes(sleep.stats.last24hSleepMin) }} із норми ~{{ minutes(sleep.stats.targetSleepMin) }}.}</p>
+    <div class="section-heading">
+      <h2 id="today-title">Сьогодні, {{ todayLabel() }}</h2>
+      <button class="button button--secondary" type="button" (click)="openCreate()">Додати минулий</button>
+    </div>
+    <section class="panel block" aria-label="Шкала дня">
+      <p class="field-help"><strong>{{ minutes(sleep.stats.todaySleepMin) }} сну</strong>, денних снів: {{ sleep.stats.todayNapCount }}.@if (sleep.profile.birthDate) { За останню добу {{ minutes(sleep.stats.last24hSleepMin) }} із норми ~{{ minutes(sleep.stats.targetSleepMin) }}.}</p>
       <div class="day-track">
         @for (block of sleep.todayBlocks; track block.id) {
           <span class="day-track__block" [class.is-night]="block.kind === 'NIGHT'" [style.left.%]="block.left" [style.width.%]="block.width" [title]="block.label"></span>
@@ -212,6 +197,42 @@
       </div>
       <div class="hours" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
     </section>
+
+    @if (formOpen()) {
+      <div class="sheet-backdrop" aria-hidden="true" (click)="cancel()"></div>
+      <section class="panel form-panel form-sheet" aria-labelledby="sleep-form-title" (keydown.escape)="cancel()">
+        <div class="form-panel__header"><h2 id="sleep-form-title">{{ editingId() ? 'Редагувати сон' : 'Минулий сон' }}</h2></div>
+        <form (submit)="$event.preventDefault(); save()">
+          <div class="field-grid">
+            <label class="field">
+              <span>Тип</span>
+              <select [formField]="sleepForm.kind">
+                <option value="NAP">Денний сон</option>
+                <option value="NIGHT">Ніч</option>
+              </select>
+            </label>
+            <label class="field"><span>Початок *</span><input appAutofocus type="datetime-local" [formField]="sleepForm.startedAt"></label>
+            <label class="field"><span>Кінець</span><input type="datetime-local" [formField]="sleepForm.endedAt"></label>
+            <label class="field field--wide"><span>Нотатка</span><textarea [formField]="sleepForm.notes" placeholder="Наприклад, прокидання на годування"></textarea></label>
+          </div>
+          @if (error()) { <p class="message message--error" role="alert">{{ error() }}</p> }
+          <div class="form-actions">
+            <button class="button button--primary" type="submit" [disabled]="busy()">Зберегти</button>
+            <button class="button button--quiet" type="button" (click)="cancel()">Скасувати</button>
+          </div>
+        </form>
+      </section>
+    }
+
+    @if (!sessionsByDay().today.length) {
+      <p class="sleep-empty">Записів за цей день ще немає.</p>
+    } @else {
+      <div class="list">
+        @for (session of sessionsByDay().today; track session.id) {
+          <ng-container [ngTemplateOutlet]="sessionCard" [ngTemplateOutletContext]="{ $implicit: session }" />
+        }
+      </div>
+    }
 
     @if (sleep.profile.birthDate || sleep.activeStale) {
     <section class="panel block" aria-labelledby="plan-title">
@@ -239,46 +260,6 @@
         </div>
       }
     </section>
-    }
-
-    <div class="section-heading">
-      <h2>Записи за {{ todayLabel() }}</h2>
-      <button class="button button--secondary" type="button" (click)="openCreate()">Додати минулий</button>
-    </div>
-
-    @if (formOpen()) {
-      <section class="panel form-panel" aria-labelledby="sleep-form-title">
-        <div class="form-panel__header"><h2 id="sleep-form-title">{{ editingId() ? 'Редагувати сон' : 'Минулий сон' }}</h2></div>
-        <form (submit)="$event.preventDefault(); save()">
-          <div class="field-grid">
-            <label class="field">
-              <span>Тип</span>
-              <select [formField]="sleepForm.kind">
-                <option value="NAP">Денний сон</option>
-                <option value="NIGHT">Ніч</option>
-              </select>
-            </label>
-            <label class="field"><span>Початок *</span><input type="datetime-local" [formField]="sleepForm.startedAt"></label>
-            <label class="field"><span>Кінець</span><input type="datetime-local" [formField]="sleepForm.endedAt"></label>
-            <label class="field field--wide"><span>Нотатка</span><textarea [formField]="sleepForm.notes" placeholder="Наприклад, прокидання на годування"></textarea></label>
-          </div>
-          @if (error()) { <p class="message message--error" role="alert">{{ error() }}</p> }
-          <div class="form-actions">
-            <button class="button button--primary" type="submit" [disabled]="busy()">Зберегти</button>
-            <button class="button button--quiet" type="button" (click)="cancel()">Скасувати</button>
-          </div>
-        </form>
-      </section>
-    }
-
-    @if (!sessionsByDay().today.length) {
-      <p class="sleep-empty">Записів за цей день ще немає. Коли дитина засне, натисніть «Почати сон».</p>
-    } @else {
-      <div class="list">
-        @for (session of sessionsByDay().today; track session.id) {
-          <ng-container [ngTemplateOutlet]="sessionCard" [ngTemplateOutletContext]="{ $implicit: session }" />
-        }
-      </div>
     }
 
     <details class="panel fold-panel">
@@ -328,6 +309,32 @@
       </ng-template>
     </app-history-panel>
 
+    @if (!nativePlatform) {
+      @if (reminders.enabled()) {
+        <p class="reminder-line">
+          <span>Сповіщення ввімкнені на цьому телефоні.</span>
+          <button class="button button--quiet" type="button" [disabled]="reminders.busy()" (click)="reminders.disable()">Вимкнути</button>
+        </p>
+      } @else {
+        <section class="panel reminder-card" aria-labelledby="reminder-title">
+          <div>
+            <h2 id="reminder-title">Сповіщення</h2>
+            <p>Про наступний сон за 20 і 10 хвилин, про події календаря за день і за годину, а також про зміни другого з батьків.</p>
+            @if (!reminders.supported()) {
+              <p class="field-help">Щоб отримувати сповіщення, додайте застосунок на головний екран і відкрийте його звідти.</p>
+            } @else if (reminders.config.error()) {
+              <p class="field-help">Не вдалося перевірити налаштування сповіщень.</p>
+            } @else if (!reminders.config.isLoading() && !reminders.available()) {
+              <p class="field-help">Серверні сповіщення ще не налаштовані.</p>
+            }
+          </div>
+          <button class="button button--primary" type="button"
+            [disabled]="reminders.busy() || !reminders.supported() || !reminders.available()"
+            (click)="reminders.enable()">Увімкнути</button>
+        </section>
+      }
+    }
+
     <ng-template #sessionCard let-session>
       <article class="panel list-card list-card--session">
         <div class="list-card__main">
@@ -340,12 +347,13 @@
             </span>
             <span class="badge">{{ session.endedAt ? 'Тривалість' : 'Вже спить' }}: {{ historyDuration(session) }}</span>
           </div>
+          @if (session.kind === 'NIGHT' && nightSummary(session.pauses); as summary) { <p>{{ summary }}</p> }
           @if (session.notes) { <p>{{ session.notes }}</p> }
           @if (session.endedAt && session.pauses.length) {
-            <ul class="saved-pauses" aria-label="Паузи">
+            <ul class="saved-pauses" [attr.aria-label]="session.kind === 'NIGHT' ? 'Нічні пробудження' : 'Паузи'">
               @for (pause of session.pauses; track pause.id) {
                 <li class="saved-pauses__row">
-                  <span>Пауза {{ pause.startedAt | sleepTime:sleep.timeZone }} – {{ pause.endedAt | sleepTime:sleep.timeZone }}</span>
+                  <span>{{ session.kind === 'NIGHT' ? 'Пробудження' : 'Пауза' }} {{ pause.startedAt | sleepTime:sleep.timeZone }} – {{ pause.endedAt | sleepTime:sleep.timeZone }}</span>
                   <button class="button button--quiet" type="button" (click)="openSavedPause(session, pause)">Змінити</button>
                 </li>
               }
@@ -367,7 +375,7 @@
               <button class="button button--primary" type="button" [disabled]="busy()" (click)="continueSaved()">Продовжити сон</button>
             }
             @if (session.endedAt && savedPauseSessionId() !== session.id) {
-              <button class="button button--quiet" type="button" (click)="openSavedPause(session)">Додати паузу</button>
+              <button class="button button--quiet" type="button" (click)="openSavedPause(session)">{{ session.kind === 'NIGHT' ? 'Додати пробудження' : 'Додати паузу' }}</button>
             }
             <button class="button button--secondary" type="button" (click)="edit(session)">Змінити</button>
             <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити сон від ' + (session.startedAt | sleepTime:sleep.timeZone:'dateTime')" (click)="remove(session.id)">Видалити</button>
@@ -376,15 +384,16 @@
     </ng-template>
 
     <ng-template #savedPauseEditor>
-      <form class="saved-pause-form" (submit)="$event.preventDefault(); saveSavedPause()">
-        <h4>{{ savedPauseId() ? 'Редагувати паузу' : 'Додати минулу паузу' }}</h4>
+      <div class="sheet-backdrop" aria-hidden="true" (click)="closeSavedPause()"></div>
+      <form class="saved-pause-form panel form-sheet" (submit)="$event.preventDefault(); saveSavedPause()" (keydown.escape)="closeSavedPause()">
+        <h4>{{ savedPauseId() ? 'Змінити перерву' : 'Додати перерву' }}</h4>
         <div class="field-grid">
-          <label class="field"><span>Початок паузи</span><input type="datetime-local" [formField]="savedPauseForm.startedAt"></label>
-          <label class="field"><span>Кінець паузи</span><input type="datetime-local" [formField]="savedPauseForm.endedAt"></label>
+          <label class="field"><span>Початок</span><input appAutofocus type="datetime-local" [formField]="savedPauseForm.startedAt"></label>
+          <label class="field"><span>Кінець</span><input type="datetime-local" [formField]="savedPauseForm.endedAt"></label>
         </div>
         @if (error()) { <p class="message message--error" role="alert">{{ error() }}</p> }
         <div class="form-actions">
-          <button class="button button--primary" type="submit" [disabled]="busy()">Зберегти паузу</button>
+          <button class="button button--primary" type="submit" [disabled]="busy()">Зберегти</button>
           <button class="button button--quiet" type="button" (click)="closeSavedPause()">Скасувати</button>
         </div>
       </form>
