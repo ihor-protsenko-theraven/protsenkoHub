@@ -643,7 +643,10 @@ a {
 .hit-area::after {
   content: '';
   position: absolute;
-  inset: -.5rem -.25rem;
+  inset-inline: -.25rem;
+  top: 50%;
+  height: max(100%, 2.75rem);
+  transform: translateY(-50%);
 }
 
 .fold .field,

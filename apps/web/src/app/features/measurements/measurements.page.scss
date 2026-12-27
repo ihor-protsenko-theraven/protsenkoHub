@@ -78,7 +78,6 @@
   &__delta { font-size: .78rem; font-weight: 700; padding: .0625rem .375rem; border-radius: 9999px; }
 }
 
-.button--small { height: 2.25rem !important; min-height: 2.25rem !important; padding: 0 .75rem !important; font-size: .82rem !important; }
 .button--danger-quiet { color: var(--danger) !important; &:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 10%, transparent) !important; } }
 .delete-prompt { font-size: .85rem; font-weight: 700; color: var(--danger); margin-right: .25rem; }
 

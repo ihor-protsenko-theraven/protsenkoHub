@@ -33,7 +33,7 @@
         @if (plan.nextEvent; as next) {
           Далі: <a routerLink="/app/calendar">{{ next.title }}</a>, {{ dayTime(next.at) }}.
         } @else {
-          <a routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a>
+          <a class="hit-area" routerLink="/app/calendar" [queryParams]="{ new: '1' }">Додати подію</a>
         }
       </p>
     }
