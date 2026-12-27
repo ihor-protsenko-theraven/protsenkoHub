@@ -78,7 +78,6 @@
     gap: .75rem;
     cursor: pointer;
     list-style: none;
-    user-select: none;
     margin-bottom: .75rem;
     &::-webkit-details-marker { display: none; }
   }
@@ -87,7 +86,7 @@
   &__title-wrap {
     gap: .625rem;
     min-width: 0;
-    h3, h4 { margin: 0; font: 700 1.35rem var(--font-display); letter-spacing: -0.015em; }
+    h3, h4 { margin: 0; font: 700 1.35rem var(--font-display); }
     p { margin: 0; color: var(--muted); font-size: .86rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   }
 
@@ -97,7 +96,9 @@
 }
 
 @media (max-width: 43.75rem) {
-  .shopping-add { position: sticky; top: 3.5rem; z-index: 10; padding-block: .375rem; }
+  // «Що купити» над нижнім меню, під великим пальцем; під час введення меню ховається.
+  :host { display: block; padding-bottom: 4.5rem; }
+  .shopping-add { position: fixed; z-index: 18; inset: auto .75rem calc(4.5rem + env(safe-area-inset-bottom)); &:focus-within { bottom: .5rem; } }
   .shopping-shortcuts .button { flex: 1; padding-inline: .75rem; }
   .shopping-toolbar { flex-wrap: nowrap; gap: .5rem; .field > span { display: none; } .field--filter { flex: 0 1 48%; } }
   .shopping-group { padding: .875rem .75rem; &__summary .button { padding-inline: .875rem; } }

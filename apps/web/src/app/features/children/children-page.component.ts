@@ -18,12 +18,13 @@ import { normalizePriority, taskPriorityLabel } from './children.util';
 import { ToastService } from '../../core/toast/toast.service';
 import { PendingRemoval } from '../../shared/pending-removal';
 import { SwipeDirective } from '../../shared/swipe.directive';
+import { AutofocusDirective } from '../../shared/autofocus.directive';
 
 const emptyForm = (): TaskForm => ({ title: '', notes: '', dueAt: '', status: 'TODO', priority: 1 });
 
 @Component({
   selector: 'app-children-page',
-  imports: [DatePipe, FormField, HistoryPanel, Loader, NgTemplateOutlet, SwipeDirective],
+  imports: [AutofocusDirective, DatePipe, FormField, HistoryPanel, Loader, NgTemplateOutlet, SwipeDirective],
   providers: [ChildrenService],
   templateUrl: './children-page.component.html',
   styleUrl: './children-page.component.scss',

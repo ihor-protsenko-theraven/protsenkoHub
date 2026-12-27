@@ -3,14 +3,15 @@
     <div>
       <h1 id="page-title">Діти</h1>
     </div>
-    <button class="button button--primary" type="button" (click)="createNew()">Додати задачу</button>
+    <button class="button button--primary page-action" type="button" (click)="createNew()"><span class="page-action__plus" aria-hidden="true">+</span>Додати задачу</button>
   </header>
 
   @if (notice()) { <p class="message message--success" role="status">{{ notice() }}</p> }
   @if (error() && !formOpen()) { <p class="message message--error" role="alert">{{ error() }}</p> }
 
   @if (formOpen()) {
-    <section class="panel form-panel" aria-labelledby="task-form-title">
+    <div class="sheet-backdrop" aria-hidden="true" (click)="cancel()"></div>
+    <section class="panel form-panel form-sheet" aria-labelledby="task-form-title" (keydown.escape)="cancel()">
       <div class="form-panel__header">
         <h2 id="task-form-title">{{ editingId() ? 'Редагувати задачу' : 'Нова задача' }}</h2>
       </div>
@@ -18,7 +19,7 @@
         <div class="field-grid">
           <label class="field field--wide">
             <span>Назва задачі *</span>
-            <input [formField]="taskForm.title">
+            <input appAutofocus [formField]="taskForm.title">
           </label>
           <div class="field field--wide">
             <span id="priority-label">Пріоритет</span>

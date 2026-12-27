@@ -13,12 +13,13 @@ import { formatEventRange } from './calendar-range.util';
 import { CALENDAR_TEMPLATES } from './calendar.config';
 import { PendingRemoval } from '../../shared/pending-removal';
 import { ToastService } from '../../core/toast/toast.service';
+import { AutofocusDirective } from '../../shared/autofocus.directive';
 
 const emptyForm = (): CalendarEventForm => ({ title: '', notes: '', startsAt: '', endsAt: '' });
 
 @Component({
   selector: 'app-calendar-page',
-  imports: [FormField, HistoryPanel, Loader, NgTemplateOutlet],
+  imports: [AutofocusDirective, FormField, HistoryPanel, Loader, NgTemplateOutlet],
   providers: [CalendarService],
   templateUrl: './calendar.page.html',
   styleUrl: './calendar.page.scss',

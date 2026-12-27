@@ -1,45 +1,51 @@
 <section class="page" aria-labelledby="page-title">
   <header class="page-header">
     <div><h1 id="page-title">Календар</h1></div>
-    <button class="button button--primary" type="button" (click)="createNew()">Додати подію</button>
+    <button class="button button--primary page-action" type="button" (click)="createNew()"><span class="page-action__plus" aria-hidden="true">+</span>Додати подію</button>
   </header>
+
   @if (notice()) {
     <p class="message message--success" role="status">{{ notice() }}</p>
-  } @if (error() && !formOpen()) {
-  <p class="message message--error" role="alert">{{ error() }}</p>
-} @if (formOpen()) {
-  <section class="panel form-panel" aria-labelledby="event-form-title">
-    <div class="form-panel__header"><h2 id="event-form-title">{{ editingId() ? 'Редагувати подію' : 'Нова подія' }}</h2>
-    </div>
-    <form (submit)="$event.preventDefault(); save()">
-      @if (!editingId()) {
-        <div class="event-templates" role="group" aria-label="Швидкі шаблони подій">
-          @for (template of templates; track template.label) {
-            <button class="badge event-templates__chip" type="button" (click)="useTemplate(template)">{{ template.label }}</button>
-          }
+  }
+  @if (error() && !formOpen()) {
+    <p class="message message--error" role="alert">{{ error() }}</p>
+  }
+
+  @if (formOpen()) {
+    <div class="sheet-backdrop" aria-hidden="true" (click)="cancel()"></div>
+    <section class="panel form-panel form-sheet" aria-labelledby="event-form-title" (keydown.escape)="cancel()">
+      <div class="form-panel__header">
+        <h2 id="event-form-title">{{ editingId() ? 'Редагувати подію' : 'Нова подія' }}</h2>
+      </div>
+      <form (submit)="$event.preventDefault(); save()">
+        @if (!editingId()) {
+          <div class="event-templates" role="group" aria-label="Швидкі шаблони подій">
+            @for (template of templates; track template.label) {
+              <button class="badge event-templates__chip" type="button" (click)="useTemplate(template)">{{ template.label }}</button>
+            }
+          </div>
+        }
+        <div class="field-grid">
+          <label class="field field--wide">
+            <span>Назва *</span>
+            <input appAutofocus [formField]="eventForm.title" autocomplete="off" placeholder="Наприклад, зустріч у школі">
+          </label>
+          <label class="field"><span>Початок *</span><input type="datetime-local" [formField]="eventForm.startsAt"></label>
+          <label class="field"><span>Завершення *</span><input type="datetime-local" [formField]="eventForm.endsAt"></label>
+          <label class="field field--wide"><span>Нотатки</span><textarea [formField]="eventForm.notes"></textarea></label>
         </div>
-      }
-      <div class="field-grid">
-        <label class="field field--wide"><span>Назва *</span><input [formField]="eventForm.title" autocomplete="off"
-                                                                    placeholder="Наприклад, зустріч у школі"></label>
-        <label class="field"><span>Початок *</span><input type="datetime-local"
-                                                          [formField]="eventForm.startsAt"></label>
-        <label class="field"><span>Завершення *</span><input type="datetime-local"
-                                                             [formField]="eventForm.endsAt"></label>
-        <label class="field field--wide"><span>Нотатки</span><textarea [formField]="eventForm.notes"></textarea></label>
-      </div>
-      @if (error()) {
-        <p class="message message--error" role="alert">{{ error() }}</p>
-      }
-      <div class="form-actions">
-        <button class="button button--primary" type="submit"
-                [disabled]="busy()">{{ busy() ? 'Зберігаємо…' : 'Зберегти' }}
-        </button>
-        <button class="button button--quiet" type="button" (click)="cancel()">Скасувати</button>
-      </div>
-    </form>
-  </section>
-}
+        @if (error()) {
+          <p class="message message--error" role="alert">{{ error() }}</p>
+        }
+        <div class="form-actions">
+          <button class="button button--primary" type="submit"
+                  [disabled]="busy()">{{ busy() ? 'Зберігаємо…' : 'Зберегти' }}
+          </button>
+          <button class="button button--quiet" type="button" (click)="cancel()">Скасувати</button>
+        </div>
+      </form>
+    </section>
+  }
   <div class="toolbar">
     <label class="field field--search">
       <span class="sr-only">Пошук подій</span>

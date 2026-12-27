@@ -32,10 +32,11 @@ import {
 import { PendingRemoval } from '../../shared/pending-removal';
 import { ToastService } from '../../core/toast/toast.service';
 import { GrowthChart } from './growth-chart.component';
+import { AutofocusDirective } from '../../shared/autofocus.directive';
 
 @Component({
   selector: 'app-measurements-page',
-  imports: [DatePipe, FormField, GrowthChart, Loader],
+  imports: [AutofocusDirective, DatePipe, FormField, GrowthChart, Loader],
   providers: [MeasurementsService],
   templateUrl: './measurements.page.html',
   styleUrl: './measurements.page.scss',

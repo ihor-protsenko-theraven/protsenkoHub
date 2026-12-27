@@ -1,7 +1,7 @@
 <section class="page" aria-labelledby="page-title">
   <header class="page-header">
     <h1 id="page-title">Контакти</h1>
-    <button class="button button--primary" type="button" (click)="createNew()">Додати контакт</button>
+    <button class="button button--primary page-action" type="button" (click)="createNew()"><span class="page-action__plus" aria-hidden="true">+</span>Додати контакт</button>
   </header>
 
   @if (notice()) {
@@ -12,7 +12,8 @@
   }
 
   @if (formOpen()) {
-    <section class="panel form-panel" aria-labelledby="contact-form-title">
+    <div class="sheet-backdrop" aria-hidden="true" (click)="cancel()"></div>
+    <section class="panel form-panel form-sheet" aria-labelledby="contact-form-title" (keydown.escape)="cancel()">
       <div class="form-panel__header">
         <h2 id="contact-form-title">{{ editingId() ? 'Редагувати контакт' : 'Новий контакт' }}</h2>
       </div>
@@ -20,7 +21,7 @@
         <div class="field-grid">
           <label class="field field--wide">
             <span>Ім’я або назва *</span>
-            <input [formField]="contactForm.name" placeholder="Наприклад, сімейний лікар">
+            <input appAutofocus [formField]="contactForm.name" placeholder="Наприклад, сімейний лікар">
           </label>
           <label class="field">
             <span>Категорія</span>
