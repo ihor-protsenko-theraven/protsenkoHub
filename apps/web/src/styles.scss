@@ -334,6 +334,18 @@ a {
     background-color 0.16s ease;
 }
 
+/* Safari на iPhone малює поля дати й часу з власною мінімальною шириною і ігнорує width: 100%. */
+.field input:is([type='date'], [type='datetime-local'], [type='time']) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+}
+
+.field input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 .field select {
   appearance: none;
   padding-right: 2.25rem;
@@ -788,10 +800,6 @@ a {
   }
   .form-sheet .field-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .form-sheet .field :is(input, select) {
-    min-width: 0;
-    width: 100%;
   }
   .form-sheet .field--wide {
     grid-column: 1 / -1;
