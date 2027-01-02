@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@angular/build": "^22.3.0",
-    "@angular/cli": "22.2.3",
+    "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.2.3",
     "jsdom": "^27.0.0",
     "vitest": "^5.0.0"
