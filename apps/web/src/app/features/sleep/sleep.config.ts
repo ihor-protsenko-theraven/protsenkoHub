@@ -10,7 +10,8 @@ export const SLEEP_UI = {
   // Push про сон від другого з батьків одразу оновлює відкриту сторінку.
   pushTagPrefix: 'sleep-',
   minuteMs: 60_000,
-  maxContinuedSleepMs: 16 * 60 * 60_000,
+  /** Один запис сну на сервері не довший за 16 годин. */
+  maxSleepMs: 16 * 60 * 60_000,
   historyDays: 21,
   defaultEditLookbackMs: 60 * 60_000,
   napChoices: [2, 3, 4],
@@ -23,9 +24,11 @@ export const SLEEP_QUICK_OFFSETS_MIN = [5, 10, 15, 30] as const;
 
 export const SLEEP_ACTIONS = {
   wake: 'Прокинулась',
+  remove: 'Видалити запис',
+  resolveStale: 'Завершити або видалити',
   start: { NAP: 'Почати денний сон', NIGHT: 'Почати нічний сон' },
   other: { NAP: 'Денний сон', NIGHT: 'Нічний сон' },
-} as const satisfies { wake: string; start: Record<SleepKind, string>; other: Record<SleepKind, string> };
+} as const satisfies { wake: string; remove: string; resolveStale: string; start: Record<SleepKind, string>; other: Record<SleepKind, string> };
 
 export interface SleepPauseCopy {
   /** Кнопка, що відкриває перерву. */

@@ -190,14 +190,15 @@ describe('SleepPage', () => {
       };
     }
 
-    async function render(active: SleepSession | null) {
+    async function render(active: SleepSession | null, activeStale = false) {
+      const value = { ...overview(active), activeStale };
       TestBed.configureTestingModule({ imports: [SleepPage], providers: [provideRouter([]), ...sleepOutboxTestProviders()] });
       TestBed.overrideComponent(SleepPage, {
         set: {
           providers: [
             SleepTickerService,
             { provide: SleepService, useValue: { widgetSyncError: signal(''), syncWidget: vi.fn(), statusCheckFailed: signal(false), fromSnapshot: signal(false), overview: {
-              status: () => 'resolved', hasValue: () => true, value: () => overview(active), reload: vi.fn(),
+              status: () => 'resolved', hasValue: () => true, value: () => value, reload: vi.fn(),
             } } },
             { provide: SleepReminderService, useValue: {
               supported: () => false, enabled: () => false, busy: () => false,
@@ -212,7 +213,7 @@ describe('SleepPage', () => {
       const root = fixture.nativeElement as HTMLElement;
       const button = (text: string) => [...root.querySelectorAll<HTMLButtonElement>('.sleep-hero button')]
         .find((item) => item.textContent?.trim() === text);
-      return { root, record, button };
+      return { root, record, button, fixture };
     }
 
     it('starts the suggested kind with one tap and offers the other kind next to it', async () => {
@@ -243,6 +244,24 @@ describe('SleepPage', () => {
       expect(record).toHaveBeenCalledWith('pause', expect.anything());
       button('5 хв тому')!.click();
       expect(record).toHaveBeenCalledWith('stop', expect.objectContaining({ at: expect.any(Date) }));
+    });
+
+    it('asks for the wake-up time of a forgotten sleep and lets the parent delete it', async () => {
+      const active: SleepSession = {
+        id: 'sleep-1', kind: 'NIGHT', startedAt: new Date(Date.now() - 41 * 3_600_000).toISOString(),
+        endedAt: null, notes: null, startedByName: null, endedByName: null, updatedByName: null, pauses: [],
+      };
+      const { root, record, button, fixture } = await render(active, true);
+      button('Прокинулась')!.click();
+      await fixture.whenStable();
+      expect(record).not.toHaveBeenCalled();
+      expect(root.textContent).toContain('Один сон не довший за 16 годин');
+
+      button('Видалити запис')!.click();
+      await fixture.whenStable();
+      expect(record).not.toHaveBeenCalled();
+      button('Видалити')!.click();
+      expect(record).toHaveBeenCalledWith('delete', expect.objectContaining({ sessionId: 'sleep-1' }));
     });
   });
 });

@@ -58,13 +58,14 @@ export class SleepOutboxService {
   }
 
   /** Записує дію з часом натискання (за годинником сервера) і пробує надіслати її одразу. */
-  record(type: SleepOutboxType, options: { clockOffsetMs?: number; at?: Date; kind?: SleepKind } = {}): void {
+  record(type: SleepOutboxType, options: { clockOffsetMs?: number; at?: Date; kind?: SleepKind; sessionId?: string } = {}): void {
     const at = options.at ?? new Date(Date.now() + (options.clockOffsetMs ?? 0));
     const action: SleepOutboxAction = {
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       type,
       at: at.toISOString(),
       ...(options.kind ? { kind: options.kind } : {}),
+      ...(options.sessionId ? { sessionId: options.sessionId } : {}),
     };
     this.error.set('');
     this.notice.set('');
@@ -97,10 +98,10 @@ export class SleepOutboxService {
       if (!action || this.auth.readOnly()) break;
       const request = sleepOutboxRequest(action);
       try {
-        const result = await firstValueFrom(this.http.post<{ resumed?: boolean }>(
+        const result = await firstValueFrom(this.http.request<{ resumed?: boolean }>(
+          request.method,
           `${API_BASE_URL}${request.path}`,
-          request.body,
-          { withCredentials: true, context: new HttpContext().set(SILENT_API_ERROR, true) },
+          { body: request.body, withCredentials: true, context: new HttpContext().set(SILENT_API_ERROR, true) },
         ));
         if (action.type === 'start' && result?.resumed) this.notice.set(SLEEP_OUTBOX.copy.resumed);
         this.update((current) => current.map((item) => item.id === action.id ? { ...item, sentAt: Date.now() } : item));
@@ -113,7 +114,8 @@ export class SleepOutboxService {
         // Сервер свідомо відхилив дію (наприклад, сон уже завершив другий з батьків): прибираємо її,
         // щоб вона не блокувала наступні, і кажемо, що саме не збереглося.
         this.update((current) => current.filter((item) => item.id !== action.id));
-        this.error.set(`${SLEEP_OUTBOX.copy.rejected}: ${rejectionMessage(error)}`);
+        // Запису вже немає (повтор після обриву або видалив другий з батьків): саме цього й хотіли.
+        if (!isAlreadyDeleted(action, error)) this.error.set(`${SLEEP_OUTBOX.copy.rejected}: ${rejectionMessage(error)}`);
         sent += 1;
       }
     }
@@ -134,13 +136,13 @@ export class SleepOutboxService {
     }, delay);
   }
 
-  /** Прибирає прийняті дії після показу та дії, які сервер уже не прийме через вік. */
+  /** Прибирає прийняті дії після показу та старти, які сервер уже не прийме через вік. */
   private prune(): void {
     const now = Date.now();
     const current = this.items();
     const kept = current.filter((action) => action.sentAt
       ? now - action.sentAt < SLEEP_OUTBOX.sentOverlayMs
-      : now - Date.parse(action.at) < SLEEP_OUTBOX.maxAgeMs);
+      : action.type !== 'start' || now - Date.parse(action.at) < SLEEP_OUTBOX.maxStartAgeMs);
     if (kept.length !== current.length) this.update(() => kept);
   }
 
@@ -170,6 +172,10 @@ function isRetryable(error: unknown): boolean {
   if (error.status >= 500) return true;
   // Локальна відмова, поки сесія PWA ще не підтверджена сервером.
   return error.status === 409 && !error.url;
+}
+
+function isAlreadyDeleted(action: SleepOutboxAction, error: unknown): boolean {
+  return action.type === 'delete' && error instanceof HttpErrorResponse && error.status === 404;
 }
 
 function rejectionMessage(error: unknown): string {
@@ -204,5 +210,6 @@ function writeStored(owner: string, actions: readonly SleepOutboxAction[]): void
 function isAction(value: unknown): value is SleepOutboxAction {
   const item = value as Partial<SleepOutboxAction> | null;
   return !!item && typeof item.id === 'string' && typeof item.at === 'string' &&
-    (item.type === 'start' || item.type === 'stop' || item.type === 'pause' || item.type === 'resume');
+    (item.type === 'start' || item.type === 'stop' || item.type === 'pause' || item.type === 'resume' ||
+      (item.type === 'delete' && typeof item.sessionId === 'string'));
 }

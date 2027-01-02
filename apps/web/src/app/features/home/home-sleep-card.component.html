@@ -51,7 +51,9 @@
       </div>
 
       <div class="home-sleep__actions">
-        @if (overview.active; as active) {
+        @if (overview.activeStale) {
+          <a class="button button--primary" routerLink="/app/sleep">{{ actions.resolveStale }}</a>
+        } @else if (overview.active; as active) {
           <button
             class="button"
             type="button"

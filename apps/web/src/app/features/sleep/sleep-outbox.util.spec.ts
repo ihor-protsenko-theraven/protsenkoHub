@@ -61,10 +61,19 @@ describe('sleep outbox overlay', () => {
     expect(applySleepOutbox(older, [accepted], null).active?.startedAt).toBe('2026-12-03T09:58:00.000Z');
   });
 
+  it('removes only the sleep it was asked to delete', () => {
+    const stale = { ...overview(sleeping), activeStale: true, sessions: [sleeping] };
+    const result = applySleepOutbox(stale, [action('delete', serverNow, { sessionId: 'server-1' })], null);
+    expect(result).toMatchObject({ active: null, activeStale: false, sessions: [] });
+    expect(applySleepOutbox(stale, [action('delete', serverNow, { sessionId: 'other' })], null).active).toBe(sleeping);
+    expect(sleepOutboxRequest(action('delete', serverNow, { sessionId: 'server-1' })))
+      .toEqual({ method: 'DELETE', path: '/children/sleep/server-1' });
+  });
+
   it('sends the tap time to the API, not the delivery time', () => {
     expect(sleepOutboxRequest(action('start', '2026-12-03T10:01:00.000Z', { kind: 'NAP' })))
-      .toEqual({ path: '/children/sleep/start', body: { startedAt: '2026-12-03T10:01:00.000Z', kind: 'NAP' } });
+      .toEqual({ method: 'POST', path: '/children/sleep/start', body: { startedAt: '2026-12-03T10:01:00.000Z', kind: 'NAP' } });
     expect(sleepOutboxRequest(action('stop', '2026-12-03T10:21:00.000Z')))
-      .toEqual({ path: '/children/sleep/stop', body: { endedAt: '2026-12-03T10:21:00.000Z' } });
+      .toEqual({ method: 'POST', path: '/children/sleep/stop', body: { endedAt: '2026-12-03T10:21:00.000Z' } });
   });
 });

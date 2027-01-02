@@ -64,6 +64,26 @@ describe('SleepOutboxService', () => {
     expect(outbox.error()).toContain('Зараз немає активного сну.');
   });
 
+  it('sends a wake-up time older than 16 hours for a forgotten sleep', () => {
+    const { outbox, http } = setup(false);
+    const wake = new Date(Date.now() - 30 * 3_600_000);
+    outbox.record('stop', { at: wake });
+    expect(http.expectOne(stopUrl).request.body).toEqual({ endedAt: wake.toISOString() });
+  });
+
+  it('deletes the sleep before sending the next start and accepts that it is already gone', async () => {
+    const { outbox, http } = setup(false);
+    outbox.record('delete', { sessionId: 'sleep-1' });
+    outbox.record('start', { kind: 'NAP' });
+    http.expectNone(startUrl);
+    const request = http.expectOne('/api/v1/children/sleep/sleep-1');
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ message: 'Запис сну не знайдено.' }, { status: 404, statusText: 'Not Found' });
+    await vi.waitFor(() => http.expectOne(startUrl).flush({ resumed: false }));
+    await vi.waitFor(() => expect(outbox.pending()).toHaveLength(0));
+    expect(outbox.error()).toBe('');
+  });
+
   it('cancels a start that is stopped within a minute before it reaches the server', () => {
     const { outbox, http } = setup(true);
     const start = Date.now() - 60_000;

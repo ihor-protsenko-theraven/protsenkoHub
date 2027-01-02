@@ -48,7 +48,7 @@
           <p class="pause-timer">{{ pauseCopy().running }} <app-sleep-timer mode="paused" [startedAt]="tracker()?.pauseStartedAt ?? null" [offset]="clockOffset()" /></p>
         }
         <p class="page-subtitle">
-          Старт {{ sleep.active.startedAt | sleepTime:sleep.timeZone }}
+          Старт {{ sleep.active.startedAt | sleepTime:sleep.timeZone:(sleep.activeStale ? 'dateTime' : 'clock') }}
           @if (sleep.active.startedByName) { · Почав: {{ sleep.active.startedByName }} }
         </p>
         @if (sleep.active.pauses.length) {
@@ -86,11 +86,14 @@
 
       @if (sleep.activeStale) {
         <div class="stale">
-          <p>Сон триває незвично довго. Уточніть час пробудження, щоб врахувати його в плані.</p>
+          <p>Сон триває незвично довго. Вкажіть, коли дитина прокинулась, або видаліть запис, якщо його забули зупинити.</p>
           <label class="field">
             <span>Час пробудження</span>
             <input type="datetime-local" [value]="wakeAt()" (input)="wakeAt.set($any($event.target).value)">
           </label>
+          @if (canRemoveActive()) {
+            <button class="button button--danger" type="button" (click)="askRemoveActive()">{{ actions.remove }}</button>
+          }
         </div>
       }
 
@@ -142,6 +145,9 @@
           <div class="hero-actions">
             <button class="button button--secondary" type="button" [disabled]="busy()" (click)="openStartAdjust()">Змінити початок</button>
             <button class="button button--secondary" type="button" [disabled]="busy()" (click)="openSavedPause(sleep.active)">Додати {{ pauseCopy().item.toLocaleLowerCase('uk') }}</button>
+            @if (canRemoveActive() && !sleep.activeStale) {
+              <button class="button button--danger" type="button" (click)="askRemoveActive()">{{ actions.remove }}</button>
+            }
           </div>
         </details>
       }
@@ -150,6 +156,16 @@
         <ng-container [ngTemplateOutlet]="savedPauseEditor" />
       }
 
+      @if (sleep.active && confirmRemoveId() === sleep.active.id) {
+        <div class="sheet-backdrop" aria-hidden="true" (click)="confirmRemoveId.set(null)"></div>
+        <div class="adjust panel form-sheet" role="alertdialog" aria-labelledby="remove-title" (keydown.escape)="confirmRemoveId.set(null)">
+          <p id="remove-title">Видалити сон від {{ sleep.active.startedAt | sleepTime:sleep.timeZone:'dateTime' }}? Повернути його не можна.</p>
+          <div class="hero-actions">
+            <button class="button button--danger" type="button" (click)="removeActive()">Видалити</button>
+            <button appAutofocus class="button button--secondary" type="button" (click)="confirmRemoveId.set(null)">Скасувати</button>
+          </div>
+        </div>
+      }
       @if (adjust() === 'start') {
         <div class="sheet-backdrop" aria-hidden="true" (click)="closeAdjust()"></div>
         <div class="adjust panel form-sheet" (keydown.escape)="closeAdjust()">
@@ -378,7 +394,7 @@
               <button class="button button--quiet" type="button" (click)="openSavedPause(session)">{{ session.kind === 'NIGHT' ? 'Додати пробудження' : 'Додати паузу' }}</button>
             }
             <button class="button button--secondary" type="button" (click)="edit(session)">Змінити</button>
-            <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити сон від ' + (session.startedAt | sleepTime:sleep.timeZone:'dateTime')" (click)="remove(session.id)">Видалити</button>
+            <button class="button button--quiet" type="button" [attr.aria-label]="'Видалити сон від ' + (session.startedAt | sleepTime:sleep.timeZone:'dateTime')" [disabled]="!session.endedAt && !canRemoveActive()" (click)="session.endedAt ? remove(session.id) : askRemoveActive()">Видалити</button>
         </div>
       </article>
     </ng-template>

@@ -52,6 +52,7 @@
   --sage: #e9ddec;
   --forest-shade: #30203c66;
   --danger: #a33d59;
+  --night-danger: #f08aa5;
   --shadow: 0 .625rem 2rem #4d355014;
   --shadow-sm: 0 .125rem .625rem #4d35500d, 0 .0625rem .125rem #4d35500a;
   --shadow-lg: 0 1.25rem 3rem #342b3c1f, 0 .25rem .75rem #342b3c0f;
@@ -867,6 +868,7 @@ a {
  */
 .night-card {
   --ink: var(--night-text);
+  --danger: var(--night-danger);
   --muted: var(--night-muted);
   --forest: var(--night-accent);
   --forest-dark: var(--night-accent);
