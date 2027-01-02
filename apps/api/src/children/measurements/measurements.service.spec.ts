@@ -9,7 +9,9 @@ const testUser: AuthUser = {
   email: 'parent@example.com',
   displayName: 'Тато',
   householdId: 'household-1',
+  membershipId: 'member-1',
   role: 'ADMIN',
+  color: '#2F6F5E',
 };
 
 describe('MeasurementsService', () => {

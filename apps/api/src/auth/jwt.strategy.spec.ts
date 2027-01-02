@@ -76,7 +76,9 @@ describe('JWT validation', () => {
     const { strategy } = setup();
     const extractor = (
       strategy as unknown as {
-        _jwtFromRequest: (request: Request) => string | null;
+        _jwtFromRequest: (
+          request: Pick<Request, 'headers' | 'cookies'>,
+        ) => string | null;
       }
     )._jwtFromRequest;
 
@@ -84,13 +86,13 @@ describe('JWT validation', () => {
       extractor({
         headers: { authorization: 'Bearer mobile-token' },
         cookies: { access_token: 'web-cookie-token' },
-      } as Request),
+      }),
     ).toBe('mobile-token');
     expect(
       extractor({
         headers: {},
         cookies: { access_token: 'web-cookie-token' },
-      } as Request),
+      }),
     ).toBe('web-cookie-token');
   });
 

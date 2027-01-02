@@ -472,13 +472,15 @@ npm run sync:mobile:ios      # синхронізувати лише iOS (на m
 
 ## Команди та перевірка
 
+У корені встановлено дві версії TypeScript за [рекомендацією Microsoft](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/). Команда `tsc` запускає TypeScript 7.1.2 через npm-аліас `@typescript/native`. Вона збирає `shared` і API та перевіряє типи коду й тестів API і вебзастосунку. Для Angular 22, Nest CLI у режимі розробки, `ts-node` та ESLint імпорт `typescript` надає API версії 6.0.x через `@typescript/typescript6`. Перевірити версії можна командами `npx tsc --version` і `npx tsc6 --version`.
+
 | Команда | Призначення |
 | --- | --- |
 | `npm run dev` | Підняти локальний PostgreSQL (Docker), застосувати міграції та запустити API (`:3001`) + Web (`:4200`) однією командою |
 | `npm run dev:api` | Запуск NestJS API в режимі розробки (`:3001`) |
 | `npm run dev:web` | Запуск Angular dev-сервера (`:4200`) з проксі на API |
 | `npm run build` | Повна збірка `@protsenko/shared`, `api` та `web` |
-| `npm run typecheck` | Перевірка типів у `shared`, `api` (`tsc --noEmit`) та `web` (`ng build --configuration=development`) |
+| `npm run typecheck` | Збірка `shared`, перевірка типів API та вебзастосунку разом із тестами й перевірка шаблонів через `ng build --configuration=development` |
 | `npm test` | Запуск усіх unit-тестів (`test:api` + `test:web`) через Vitest |
 | `npm run lint` | Перевірка коду API за допомогою ESLint |
 | `npm run db:migrate` | Створення та застосування міграцій Prisma у локальній базі |
