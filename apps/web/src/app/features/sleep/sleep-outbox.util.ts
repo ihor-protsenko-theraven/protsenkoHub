@@ -5,13 +5,15 @@ import type { SleepOverview, SleepSession } from './sleep.model';
 export function sleepOutboxRequest(action: SleepOutboxAction): SleepOutboxRequest {
   switch (action.type) {
     case 'start':
-      return { path: SLEEP_OUTBOX.paths.start, body: { startedAt: action.at, ...(action.kind ? { kind: action.kind } : {}) } };
+      return { method: 'POST', path: SLEEP_OUTBOX.paths.start, body: { startedAt: action.at, ...(action.kind ? { kind: action.kind } : {}) } };
     case 'stop':
-      return { path: SLEEP_OUTBOX.paths.stop, body: { endedAt: action.at } };
+      return { method: 'POST', path: SLEEP_OUTBOX.paths.stop, body: { endedAt: action.at } };
     case 'pause':
-      return { path: SLEEP_OUTBOX.paths.pause, body: { startedAt: action.at } };
+      return { method: 'POST', path: SLEEP_OUTBOX.paths.pause, body: { startedAt: action.at } };
     case 'resume':
-      return { path: SLEEP_OUTBOX.paths.resume, body: { endedAt: action.at } };
+      return { method: 'POST', path: SLEEP_OUTBOX.paths.resume, body: { endedAt: action.at } };
+    case 'delete':
+      return { method: 'DELETE', path: `${SLEEP_OUTBOX.paths.sessions}/${action.sessionId}` };
     default: {
       const exhaustive: never = action.type;
       return exhaustive;
@@ -80,6 +82,20 @@ function applyOne(overview: SleepOverview, action: SleepOutboxAction, byName: st
       if (!active || !active.pauses.some((pause) => pause.endedAt === null)) return overview;
       const pauses = active.pauses.map((pause) => pause.endedAt ? pause : { ...pause, endedAt: action.at });
       return { ...overview, active: { ...active, pauses } };
+    }
+    case 'delete': {
+      if (!active || active.id !== action.sessionId) return overview;
+      const sessions = overview.sessions.filter((session) => session.id !== active.id);
+      return {
+        ...overview,
+        active: null,
+        awakeSince: sessions[0]?.endedAt ?? null,
+        nextSleepAt: null,
+        prepareAt: null,
+        expectedWakeAt: null,
+        activeStale: false,
+        sessions,
+      };
     }
     default: {
       const exhaustive: never = action.type;

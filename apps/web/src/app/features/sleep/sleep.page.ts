@@ -108,6 +108,13 @@ export class SleepPage {
   readonly backdate = signal('');
   readonly wakeAt = signal('');
   readonly formOpen = signal(false);
+  /** Відкрите підтвердження видалення сну, що триває. */
+  readonly confirmRemoveId = signal<string | null>(null);
+  /** Видалити можна лише сон, який уже є на сервері: у щойно початого ще немає справжнього id. */
+  readonly canRemoveActive = computed(() => {
+    const active = this.snapshot()?.active;
+    return !this.syncPending() && !!active && active.id === this.server()?.active?.id;
+  });
   readonly adjust = signal<'start' | 'pause' | null>(null);
   readonly adjustTime = signal('');
   readonly pauseEndTime = signal('');
@@ -202,7 +209,7 @@ export class SleepPage {
     if (!latest?.endedAt) return null;
     const now = Date.now() + this.clockOffset();
     return now > new Date(latest.endedAt).getTime() &&
-      now - new Date(latest.startedAt).getTime() <= SLEEP_UI.maxContinuedSleepMs
+      now - new Date(latest.startedAt).getTime() <= SLEEP_UI.maxSleepMs
       ? latest : null;
   });
 
@@ -303,6 +310,11 @@ export class SleepPage {
     if (!active) return;
     if (endedAt && endedAt.getTime() <= new Date(active.startedAt).getTime()) {
       this.error.set('Сон почався пізніше. Виберіть менше хвилин або вкажіть час вручну.');
+      return;
+    }
+    const end = endedAt?.getTime() ?? Date.now() + this.clockOffset();
+    if (end - new Date(active.startedAt).getTime() > SLEEP_UI.maxSleepMs) {
+      this.error.set('Один сон не довший за 16 годин. Вкажіть, коли дитина прокинулась, або видаліть запис.');
       return;
     }
     this.outbox.record('stop', { at: endedAt ?? undefined, clockOffsetMs: this.clockOffset() });
@@ -544,6 +556,27 @@ export class SleepPage {
       }),
       () => this.removal.show(id),
     );
+  }
+
+  askRemoveActive(): void {
+    const active = this.snapshot()?.active;
+    if (!active || !this.canRemoveActive()) return;
+    this.confirmRemoveId.set(active.id);
+  }
+
+  /**
+   * Видалення сну, що триває. Іде через чергу: не губиться, якщо закрити застосунок,
+   * і доходить до сервера раніше за наступний старт. Тому підтвердження тут замість «Скасувати».
+   */
+  removeActive(): void {
+    const id = this.confirmRemoveId();
+    this.confirmRemoveId.set(null);
+    if (!id || this.snapshot()?.active?.id !== id) return;
+    this.outbox.record('delete', { sessionId: id, clockOffsetMs: this.clockOffset() });
+    this.wakeAt.set('');
+    this.closeAdjust();
+    this.closeSavedPause();
+    this.notice.set('Запис сну видалено.');
   }
 
   readonly napChoices = SLEEP_UI.napChoices;
